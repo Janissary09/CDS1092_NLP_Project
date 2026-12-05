@@ -17,7 +17,7 @@ This command sends paid requests. Run it from the project root when ready.
 .\.venv\Scripts\python.exe src/33_evaluate_openai.py --dataset umwp --model gpt-6.1-terra --limit 10 --run-id run_01
 ```
 
-Use `--dataset sum` for SUM. A limited run evaluates the first N rows in saved order and is a pipeline check. It writes to `results/api/openai/<model>/<dataset>/limit_<N>/<run-id>/`. Full runs omit `--limit` and use `results/api/openai/<model>/<dataset>/<run-id>/`. Keep `--limit 10` for the first test. The output includes `predictions.csv`, `metrics.json`, `confusion_matrix.csv`, `run_metadata.json`, and `checkpoint.sqlite3`.
+Use `--dataset sum` for SUM Test, `--dataset umwp` for UMWP, or `--dataset mate` for MATE. A limited run evaluates the first N rows in saved order and is a pipeline check. It writes to `results/api/openai/<model>/<dataset>/limit_<N>/<run-id>/`. Full runs omit `--limit` and use `results/api/openai/<model>/<dataset>/<run-id>/`. Keep `--limit 10` for the first test. The output includes `predictions.csv`, `metrics.json`, `confusion_matrix.csv`, `run_metadata.json`, and `checkpoint.sqlite3`.
 
 ## Protocol and cost
 

@@ -1,55 +1,42 @@
 # CDS1092 NLP Project: Technical Context
 
-Last updated: **2026-11-24** (Europe/Zurich).
+Last updated: **2026-12-05** (Europe/Zurich).
 
 Read [PROJECT_PROGRESS.md](PROJECT_PROGRESS.md) **first** for current status and collaboration instructions. This is the technical reference; [NOTEBOOK_GUIDELINES.md](NOTEBOOK_GUIDELINES.md) defines analysis standards.
 
-**Maintenance:** Update when verified code, data, methods or results change; preserve useful evidence and cite relative paths/functions. Put mutable session status in PROJECT_PROGRESS.md. Distinguish artifact-verified, user-reported, planned and unknown information. Recheck current local/Mercury state before action. No training, inference or model evaluation was executed for this update.
+**Maintenance:** Update when verified code, data, methods or results change; preserve useful evidence and cite relative paths/functions. Track project status in PROJECT_PROGRESS.md. Distinguish artifact-verified, reported, planned and unknown information. Recheck current local/Mercury state before action. No training, inference or model evaluation was executed for this update.
 
 ## 1. Research overview
 
 The FH Graubünden CDS1092 project predicts **answerability of mathematical word problems**, not their numerical solutions. ANSWERABLE means sufficient information for a unique answer; UNANSWERABLE includes missing, ambiguous, contradictory or insufficient information. Mapping: **ANSWERABLE=0, UNANSWERABLE=1**, positive class UNANSWERABLE. Only question text is input (`README.md`; `src/05_train_bert_run02.py::LABEL_TO_ID`, `compute_metrics`).
 
-The comparison uses the same fixed test questions for SUM-fine-tuned encoders and general-purpose zero-shot LLMs. SUM provides training, validation and held-out internal test data. UMWP and MATE are external evaluation datasets. The four selected encoders have completed SUM Test and UMWP evaluation. Qwen, Apertus, Mistral, Gemma and GPT-6.1 Terra have full strict frozen-prompt results on both datasets. Standard Phi-4 has an original-prompt result on UMWP and separate sensitivity runs. All four selected encoders have saved MATE evaluations. The local LLM MATE results in `4c155fe` cover Apertus, Gemma, Mistral, Qwen and standard Phi-4. Meta Llama 3.1-8B-Instruct completed SUM Test, UMWP and MATE under the original strict prompt with the failed-smoke override recorded. GPT-6.1 Terra completed MATE after checkpoint recovery. All planned encoder and LLM evaluations and their three-dataset notebooks are complete.
+The study compares SUM-fine-tuned encoders and general-purpose zero-shot LLMs on the same fixed questions. SUM provides training, validation and internal test data. UMWP and MATE provide external evaluation. The experimental phase closed on 2026-11-24 at the saved-artifact level. All four selected encoders and seven selected LLMs have full archived results on the three benchmarks under the conditions in section 17.
 
-The sibling LaTeX draft frames FF1 as fine-tuned encoder versus zero-shot classification, FF2 as transfer to external data, and FF3 as error analysis and implications for training and prompting. The comparison measures complete approaches with differing scale, pretraining, and access to task-specific training data. Formal directional hypotheses and a significance protocol are absent from the repository.
+The original research questions are quoted verbatim from [the scientific draft](../dokumentation_01/term-paper/documentation.tex).
 
-Gemma replaces the previously planned Gemini evaluation. The selected roster covers the models above, standard Phi-4 and Meta Llama. Team: Murat Arikan, Sinan ?zdere. Supervisor: Prof. Corsin Capol.
+- **FF1 — Modellvergleich.** Wie gut unterscheiden feinabgestimmte Encoder-Modelle und Zero-Shot-LLMs zwischen beantwortbaren und unbeantwortbaren Textaufgaben?
+- **FF2 — Generalisierung.** Wie gut generalisieren auf SUM trainierte Encoder auf UMWP, und wie schneiden sie dort gegenüber Zero-Shot-LLMs ab?
+- **FF3 — Fehler und Verbesserungen.** Welche Fehlermuster treten auf und welche Empfehlungen für Trainingsdaten, Fine-Tuning und Prompting ergeben sich daraus?
+
+MATE extends the external evaluation design after the original FF2 formulation. The comparison concerns complete approaches that differ in scale, pretraining and access to task-specific training data. Formal directional hypotheses and a significance protocol are absent.
+
+Gemma replaces the previously planned Gemini evaluation. The selected roster covers the models above, standard Phi-4 and Meta Llama. Team: Murat Arikan, Sinan Özdere. Supervisor: Prof. Corsin Capol.
 
 ## 2. Repository and sources
 
-Root: `C:/Users/Murat Arikan/dev/school/03_hs_26/NLP/CDS1092_NLP_Project`, separate Git repository. Inspection HEAD: `8a05adc`. Local origin is `https://github.com/Janissary09/CDS1092_NLP_Project.git`; README describes a Mercury SSH remote.
+The **2026-12-05 audit snapshot** for **Janissary09/CDS1092_NLP_Project** was branch **main**, commit **dc38779c0ae3bf346b97de434b77371ce07fd4fa**, with **310 tracked files** and no modified tracked files. The only non-ignored untracked files were the four prior Terra UMWP smoke exports in `results/api/openai/gpt-6.1-terra/umwp/limit_10/run_01/`. A separate `git fetch origin` confirmed that local `main` and `origin/main` pointed to that commit. The audit used the local checkout. This is a dated snapshot.
 
-```text
-CDS1092_NLP_Project/
-  data/
-    raw/umwp/StandardDataset.jsonl
-    raw/mate/MATE Dataset.csv
-    processed/sum/{train,validation,test}.csv
-    processed/umwp/test.csv
-    processed/mate/{test,excluded_pairs}.csv
-  notebooks/
-    01_sum_dataset_analysis.ipynb
-    02_umwp_dataset_analysis.ipynb
-    03_bert_training_analysis.ipynb
-    04_mathbert_training_analysis.ipynb
-    05_deberta_training_analysis.ipynb
-    06_modernbert_training_analysis.ipynb
-    07_... through 12_...             LLM analyses listed in section 15
-    13_mate_dataset_analysis.ipynb
-  src/                               Data, training and evaluation entry points
-  configs/                           Encoder experiment configurations
-  slurm/                             Batch script and training guide
-  tests/                               Training, evaluation and CUDA diagnostics
-  results/
-    {bert,mathbert,deberta,modernbert}/run_*/
-    llm/                             Local zero-shot evaluations
-    api/openai/                      Hosted GPT-6.1 Terra evaluations
-    encoder_training_comparison.md
-    final_test_comparison.md
-```
+Paths in this document are relative to the project root unless otherwise specified. The documented local origin uses HTTPS and the Mercury remote uses SSH.
 
-Successful runs have a training history CSV and validation report JSON. All have a separate configuration JSON except BERT Run 01, whose configuration is embedded in its report. Selected runs also have `sum_test/` and `umwp/` evaluation artifacts. Model weights are absent from this local checkout.
+| Area | Audited contents |
+| --- | --- |
+| Workflows | 35 files in `src/`, two training manifests in `configs/`, ten shell scripts and the training guide in `slurm/`, and separate main and API requirements. |
+| Data | Tracked fixed SUM splits, raw and processed UMWP, corrected raw and processed MATE, and its exclusion ledger. Upstream SUM Parquets are absent locally. |
+| Results | 218 tracked files in `results/`, including both comparison reports, encoder artifacts, local LLM results, and full Terra exports and metadata for all three benchmarks. |
+| Notebooks and tests | All 14 notebooks and 12 test modules are tracked. |
+| Ignored and local | `.gitignore` excludes credentials, environments, caches, model weights, checkpoints and OpenAI checkpoint SQLite databases. The local API databases are present. The `models/` tree is absent. `.gitattributes` enforces LF for shell scripts. |
+
+Successful encoder runs have a training history CSV and validation report JSON. BERT Run 01 embeds its configuration in the report. The other runs also have separate configuration JSONs. All selected runs have three frozen evaluation directories.
 
 | Source | Purpose / functions |
 | --- | --- |
@@ -62,7 +49,7 @@ Successful runs have a training history CSV and validation report JSON. All have
 | `src/10_train_bert_run05.py`, `src/11_train_bert_run06.py` | Exploratory higher-LR five/seven-epoch variants. |
 | All training scripts | `CONFIG`, `load_split`, `compute_metrics`, `main`; train/validation only. |
 | `src/08_prepare_umwp.py` | `require`, `question_statistics`, `validate_text`, `main`: JSONL to unchanged benchmark CSV. |
-| `src/09_evaluate_bert.py` | `load_dataset`, `calculate_metrics`, `main`: frozen Run 02, CLI --dataset sum or umwp. |
+| `src/09_evaluate_bert.py` | `load_dataset`, `calculate_metrics`, `main`: frozen Run 02, CLI supports SUM, UMWP and MATE. The legacy `both` option selects SUM and UMWP. |
 | `src/12_train_mathbert_run01.py` | BERT Run 02 pipeline, MathBERT tokenizer, provenance, overwrite guard. |
 | `src/13_train_mathbert_run02.py` through `src/16_train_mathbert_run05.py`, `src/17_evaluate_mathbert.py` | MathBERT follow-up runs and frozen evaluation. |
 | `src/18_train_deberta_run01.py` through `src/21_test_modernbert.py` | Initial DeBERTa training, diagnostics and retry, and ModernBERT compatibility checks. |
@@ -76,7 +63,7 @@ Separate sibling documentation repository `../dokumentation_01/` contains README
 
 ## 3. SUM dataset
 
-Dataset ID `lime-nlp/Synthetic_Unanswerable_Math`; `src/03_prepare_sum.py::SOURCE_URL` is `https://huggingface.co/datasets/lime-nlp/Synthetic_Unanswerable_Math/resolve/main/synthetic_unanswerable_math.parquet`. It contains 36,480 pairs with answerable_question, unanswerable_question, ground_truth. Mathematical answers are excluded from inputs and final CSV. Raw SUM is not stored locally; source revision/hash unpinned. Separate publisher test.parquet is inspected by script 01 but **excluded** from preparation; README calls it a distinct 284-row setup, not independently reloaded here.
+Dataset ID `lime-nlp/Synthetic_Unanswerable_Math`; `src/03_prepare_sum.py::SOURCE_URL` is `https://huggingface.co/datasets/lime-nlp/Synthetic_Unanswerable_Math/resolve/main/synthetic_unanswerable_math.parquet`. It contains 36,480 pairs with answerable_question, unanswerable_question, ground_truth. Mathematical answers are excluded from inputs and final CSV. Raw SUM is not stored locally; source revision/hash unpinned. Separate publisher test.parquet is inspected by script 01 but **excluded** from preparation; Earlier repository documentation describes a separate 284-row setup. The current review did not reload that publisher split.
 
 `src/03_prepare_sum.py` loads only main Parquet via generic datasets.load_dataset, validates count/fields, and then:
 
@@ -93,15 +80,15 @@ Columns: `pair_id,text,label`. Prior read-only full-CSV checks established:
 | `data/processed/sum/validation.csv` | 5472 | 10944 | 5472 | 5472 | 10943 | 1 | 1 |
 | `data/processed/sum/test.csv` | 5472 | 10944 | 5472 | 5472 | 10944 | 0 | 0 |
 
-All 72,960 rows retained; every pair occurs twice; cross-split pair and exact-text overlaps are zero for every split pair. Within-split duplicates/conflicts remain. README describes initial split leakage, but original split files and old numerical leakage logs are unavailable. Exact-text isolation does not eliminate semantic/template/near-duplicate or pretraining contamination. No dedicated archived SUM–UMWP overlap check exists.
+All 72,960 rows retained; every pair occurs twice; cross-split pair and exact-text overlaps are zero for every split pair. Within-split duplicates/conflicts remain. With Unicode NFKC, case folding and whitespace collapse, the audit found 10 shared normalized text keys between train and test, 9 between train and validation, and 3 between validation and test. These are pairwise counts of shared keys and do not necessarily equal row or pair counts. README describes initial split leakage, but original split files and old numerical leakage logs are unavailable. Exact-text isolation does not eliminate semantic/template/near-duplicate or pretraining contamination. The audit found zero exact or normalized text matches between UMWP and any SUM split.
 
-Only train/validation may influence training, hyperparameters, early stopping, checkpoint selection and future runs. Never tune thresholds/prompts using SUM test or UMWP. Preserve fixed data across models. Notebook 01 has inspected SUM test examples/labels/lengths, so “test data was never inspected” is too strong. Whether sequence-length choice was influenced by test statistics is unknown.
+Only train/validation may influence training, hyperparameters, early stopping, checkpoint selection and future runs. Keep thresholds and prompts fixed for primary evaluation on all three benchmarks. Report Phi-4 prompt and parser changes as sensitivity conditions. Preserve fixed data across models. Notebook 01 has inspected SUM test examples/labels/lengths, so “test data was never inspected” is too strong. Whether sequence-length choice was influenced by test statistics is unknown.
 
 ## 4. UMWP dataset
 
 Raw `data/raw/umwp/StandardDataset.jsonl`; processed `data/processed/umwp/test.csv`. Associated publication: Sun et al., *Benchmarking Hallucination in Large Language Models Based on Unanswerable Math Word Problem*, LREC-COLING 2024 (`../dokumentation_01/term-paper/library.bib::Sun2024`). Acquisition URL/revision/commit is unknown.
 
-`src/08_prepare_umwp.py::main` reads UTF-8-sig JSONL; validates 5,200 rows, unique non-null IDs, nonempty string questions, boolean answerable. Raw columns: id/question/answer/answerable/category/relevant_ids/source. Output: `id,text,label,category,source`; question renamed unchanged, True→ANSWERABLE, False→UNANSWERABLE. Metadata/order preserved; answer/relevant_ids excluded. `question_statistics` checks duplicates/conflicts; `validate_text` checks integrity. No row removal, corrections, dedup or train/validation split.
+`src/08_prepare_umwp.py::main` reads UTF-8-sig JSONL; validates 5,200 rows, unique non-null IDs, nonempty string questions, boolean answerable. Raw columns: id/question/answer/answerable/category/relevant_ids/source. Output: `id,text,label,category,source`; question renamed unchanged, True→ANSWERABLE, False→UNANSWERABLE. Metadata/order preserved; answer/relevant_ids excluded. `question_statistics` checks duplicates/conflicts; `validate_text` checks integrity. No row removal, corrections, dedup or train/validation split. The audit matched all 5,200 raw and processed rows in order and found zero exact or normalized text matches to any SUM split under the rule in section 3.
 
 2,600 rows/class, 5,190 unique texts, 10 repeated distinct texts involving 20 rows, 5 conflicting-label groups. Official primary result stays all 5,200 rows; secondary sensitivity analysis must be separate.
 
@@ -163,17 +150,17 @@ src/09_evaluate_bert.py hardcodes models/bert/run_02/best_model and results/bert
 
 Inference uses eval/no_grad, original order, text only, padding/truncation, argmax and softmax. calculate_metrics defines accuracy, UNANSWERABLE binary precision/recall/F1, two-label macro-F1, correct/incorrect. No adaptation/training/threshold tuning.
 
-All four selected checkpoints have saved evaluations on the fixed SUM Test (10,944 examples) and full UMWP (5,200 examples). The saved runs use maximum length 256, evaluation batch size 32 and argmax. BERT and MathBERT loaded `best_model/` exports. DeBERTa and ModernBERT loaded their recorded `checkpoint-11172/` directories.
+All four selected checkpoints have saved evaluations on fixed SUM Test (10,944 examples), full UMWP (5,200 examples) and prepared MATE (9,586 examples). The saved runs use maximum length 256, evaluation batch size 32 and argmax. BERT and MathBERT loaded `best_model/` exports. DeBERTa and ModernBERT loaded their recorded `checkpoint-11172/` directories.
 
-ModernBERT leads SUM Test by UNANSWERABLE F1 (87.18%), and DeBERTa leads UMWP (68.78%). Every encoder scores lower on UMWP. The official UMWP results retain all 10 repeated texts, including five groups with conflicting labels. See the [final test comparison](results/final_test_comparison.md) for all scores, confusion matrices, transfer gaps and source links.
+ModernBERT leads SUM Test by UNANSWERABLE F1 (87.18%), and DeBERTa leads UMWP (68.78%). Every encoder scores lower on UMWP. The official UMWP results retain all 10 repeated texts, including five groups with conflicting labels. The [historical encoder comparison](results/final_test_comparison.md) covers SUM Test and UMWP. Section 17 gives the three-benchmark overview.
 
 Prediction CSVs retain the original text and labels, predicted label, probabilities and correctness, along with SUM pair IDs or UMWP IDs and category/source metadata. UMWP duplicate analyses are saved with the evaluations. Category/source and qualitative error analysis remain open.
 
 ## 8. MathBERT and later encoder experiments
 
-User-selected **tbs17/MathBERT-custom**, with mathematical vocabulary and its own tokenizer instead of original-vocabulary MathBERT. Domain-specific tokenization is the design rationale, not evidence of superiority to tbs17/MathBERT. No controlled variant comparison/stronger selection rationale is archived. Pretraining and tokenizer change together; vocabulary effects are not isolated.
+The project selected **tbs17/MathBERT-custom**, with mathematical vocabulary and its own tokenizer instead of original-vocabulary MathBERT. Domain-specific tokenization is the design rationale, not evidence of superiority to tbs17/MathBERT. No controlled variant comparison/stronger selection rationale is archived. Pretraining and tokenizer change together; vocabulary effects are not isolated.
 
-`src/12_train_mathbert_run01.py` exists in local commit **235b47a**. Push and Mercury pull are user-reported, not live-verified here. Previously inspected public metadata indicated bert/BertForMaskedLM, 512 positions, hidden size 768, 12 layers/heads, vocab 30,522, uncased mathematical WordPiece and tokenizer.json. References for later checking: https://huggingface.co/tbs17/MathBERT-custom and its /blob/main/config.json and /tree/main pages. That was metadata-only inspection during implementation; tokenizer_config content was unavailable then. No assistant weight loading or fresh network verification occurred now. The user reports successful Mercury model/tokenizer loading; job logs are outside the local checkout.
+`src/12_train_mathbert_run01.py` exists in local commit **235b47a**. The Git push and Mercury pull were reported. The audit did not independently verify them. Previously inspected public metadata indicated bert/BertForMaskedLM, 512 positions, hidden size 768, 12 layers/heads, vocab 30,522, uncased mathematical WordPiece and tokenizer.json. References for later checking: https://huggingface.co/tbs17/MathBERT-custom and its /blob/main/config.json and /tree/main pages. The implementation review inspected only public metadata. The tokenizer configuration was unavailable at that time. Successful model and tokenizer loading on Mercury was reported. Job logs are outside the local checkout.
 
 main loads AutoConfig, AutoTokenizer(use_fast=True) from exact ID, AutoModelForSequenceClassification(num_labels=2) with the same resolved revision. Runtime checks: BERT type, position limit, all parameters trainable, matching tokenizer/embedding size, padding ID and in-range special IDs. MLM weights require new classification head and any absent pooler initialization. Full fine-tuning remains; no extra dependency or remote-code requirement introduced.
 
@@ -183,39 +170,58 @@ Revision requested main; AutoConfig._commit_hash, when available, pins subsequen
 
 Outputs models/mathbert/run_01/checkpoints/, models/mathbert/run_01/best_model/ (weights **and tokenizer**), results/mathbert/run_01/{config.json,training_history.csv,validation_metrics.json}. Before loading, either existing run directory (including partial/empty) causes failure; directories and JSON use exclusive creation. An early failure leaves directories blocking retry. No automatic resume/cleanup; obtain a decision rather than deleting/restarting.
 
-The initial A100/CUDA launch and first-epoch F1 of approximately 0.67 were reported on 2026-11-17. Saved artifacts now establish completion of MathBERT Runs 01–05. Run 04 was selected at epoch 5 (`checkpoint-7980`, validation F1 78.16%) and evaluated by `src/17_evaluate_mathbert.py` on both test datasets. The [MathBERT notebook](notebooks/04_mathbert_training_analysis.ipynb) documents the full run history.
+The initial A100/CUDA launch and first-epoch F1 of approximately 0.67 were reported on 2026-11-17. Saved artifacts now establish completion of MathBERT Runs 01–05. Run 04 was selected at epoch 5 (`checkpoint-7980`, validation F1 78.16%) and evaluated by `src/17_evaluate_mathbert.py` on SUM Test, UMWP and MATE. The [MathBERT notebook](notebooks/04_mathbert_training_analysis.ipynb) documents the full run history.
 
 DeBERTa-v3-base completed Runs 02–08. Run 01 is a failed attempt with non-finite loss and zero validation F1. ModernBERT-base completed Runs 01–08. Their selected runs were DeBERTa Run 05 and ModernBERT Run 06, both at epoch 7 (`checkpoint-11172`). For both models, Run 07 tested a higher learning rate and Run 08 a longer planned schedule. Both Run 08 experiments stopped at epoch 7. Neither follow-up displaced the selected checkpoints. See the [training comparison](results/encoder_training_comparison.md) for configurations, trajectories and validation metrics.
 
 ## 9. Environment and execution
 
-README: Mercury root ~/projects/CDS1092_NLP_Project, Conda cds1092, SSH git@github.com:Janissary09/CDS1092_NLP_Project.git. BERT absolute root /home/arikanmurat@edu.local/projects/CDS1092_NLP_Project. A100/CUDA use is documented/user-reported; BERT reports alone prove cuda:0. Job IDs, current queue, GPU memory type, login hostname, CPU/RAM requests, modules, Conda creation/full export unknown.
+README: Mercury root ~/projects/CDS1092_NLP_Project, Conda cds1092, SSH git@github.com:Janissary09/CDS1092_NLP_Project.git. A100/CUDA use is documented/user-reported; BERT reports alone prove cuda:0. Job IDs, current queue, GPU memory type, login hostname, CPU/RAM requests, modules, Conda creation/full export unknown.
 
 The original BERT and MathBERT training scripts document the interactive Mercury workflow. The current shared batch workflow is documented in [slurm/README_training.md](slurm/README_training.md) and uses `slurm/train_encoder.sh`, `src/23_submit_training.py` and the experiment manifests in `configs/`. GPU work runs through SLURM with its assigned CUDA mask.
 
 requirements.txt lists unpinned torch/transformers/datasets/pandas/numpy/scikit-learn. accelerate is required but omitted. Analysis needs matplotlib, Jupyter/IPython; prior verification used existing local fhgr with nbformat/nbclient/ipykernel, no installs. MathBERT adds standard-library platform/importlib.metadata only. Preserve working CUDA torch; document version or precision/batch changes.
 
-README compact-result flow: Mercury git status, explicit reviewed git add paths, commit/push, local pull. **No commit/push authorized now.** .gitignore excludes /models/, checkpoints/weights, HF caches, environments/temp files, while allowing fixed SUM/raw+processed UMWP. Git is not weight storage. Backup retention/location and real transfer history unknown. A future approved transfer may use scp -r <user@host>:<remote-project>/models/<model>/<run>/best_model <local-destination> or institutional tools with confirmed details. Compact results do not prove model availability; verify retention for all four selected models if reruns or backup transfers are needed.
+The compact-result workflow reviews explicit result paths on Mercury before staging, committing and pushing them, then pulls those artifacts into the local checkout. `.gitignore` excludes model weights, checkpoints, Hugging Face caches and local environments. Git tracks the fixed datasets and compact results. Backup retention and transfer history remain unverified. An approved checkpoint transfer can use `scp -r <user@host>:<remote-project>/models/<model>/<run>/best_model <local-destination>` or institutional tools. Verify the selected checkpoints and matching tokenizers before reruns or backup transfers.
 
 ## 10. Notebooks and verification history
 
-Follow NOTEBOOK_GUIDELINES.md. This update read notebook JSON/outputs, without rerunning or loading tokenizers.
+Follow NOTEBOOK_GUIDELINES.md. The December 5 audit inspected notebook JSON, syntax and saved outputs. All 14 notebooks have sequential saved execution counts and no recorded error outputs. No cells were executed in the audit.
 
 - notebooks/01_sum_dataset_analysis.ipynb: CSV/schema/label checks, whitespace words (length_statistics), full BERT tokens, 128/256/512 truncation, shortest/longest examples/histograms. Eight executed cells; fhgr/Python 3.13.7 metadata. No training/data writes; tokenizer may download. Saved train/validation/test token mean 69.43/70.61/70.95, max 2186/1029/1047; above 256: 582/138/119 (1.14%/1.26%/1.09%). HF unauthenticated/symlink/>512 warnings are recorded; untruncated measurement without inference is intentional. Test inspection qualifies unseen-test claims.
-- notebooks/02_umwp_dataset_analysis.ipynb: raw fields/nulls/labels/categories/sources, duplicates/conflicts, answer/relevant_ids types, check PASS/WARNING, official-preservation decision. Twelve executed cells without errors. Future-tense proposed-schema text is historical; CSV now exists.
+- notebooks/02_umwp_dataset_analysis.ipynb: raw fields/nulls/labels/categories/sources, duplicates/conflicts, answer/relevant_ids types, check PASS/WARNING, official-preservation decision. Twelve executed cells without errors. The corrected prose describes the existing prepared CSV and preservation of all official rows.
 - notebooks/03_bert_training_analysis.ipynb: revised English seven-section analysis; programmatic six-run loading/shared tables, three loss/F1 plots, validation ranking, Run 06 discrepancy, saved JSON/CSV test metrics and actual/predicted confusion matrices. read_json/load_run helpers; ancestor root detection; explicit Run 01 fallback. load_run uses single train_runtime summary boundary, matches checkpoint step to original epoch, checks artifact consistency.
 
 - [04_mathbert_training_analysis.ipynb](notebooks/04_mathbert_training_analysis.ipynb) covers Runs 01–05, Run 04 selection and saved tests.
 - [05_deberta_training_analysis.ipynb](notebooks/05_deberta_training_analysis.ipynb) covers the failed Run 01, completed Runs 02–08, Run 05 selection and saved tests.
 - [06_modernbert_training_analysis.ipynb](notebooks/06_modernbert_training_analysis.ipynb) covers Runs 01–08, Run 06 selection and saved tests.
 
-The BERT revision fixed hidden state (undefined pd/runs/RUN_NAMES), hardcoded test metrics and groupby(epoch).last() replacing Run 06's original final epoch. These are **resolved historical defects**. Saved eight code cells have counts 1–8/no errors. In the previous notebook task fresh-kernel Run All passed from root and notebooks/ and figures were inspected. Initial sandbox launch hit Windows kernel connection-file ACL restrictions; approved outside-sandbox execution succeeded with a nonfatal event-loop warning. No model operation. Revised notebook remains locally modified, pending user review/commit.
+The BERT revision fixed hidden state, hardcoded test metrics and `groupby(epoch).last()` replacing Run 06's original final epoch. Earlier fresh-kernel runs passed from the repository root and `notebooks/`. The audited BERT notebook has nine code cells and no local modifications.
+
+| Notebook under `notebooks/` | Code cells | Scope |
+| --- | ---: | --- |
+| `01_sum_dataset_analysis.ipynb` | 8 | SUM split and length analysis. Tokenizer loading can fetch assets on a cold cache. |
+| `02_umwp_dataset_analysis.ipynb` | 12 | Raw UMWP quality, metadata and preparation decision. |
+| `03_bert_training_analysis.ipynb` | 9 | Six runs, Run 02 selection and three tests. |
+| `04_mathbert_training_analysis.ipynb` | 9 | Five runs, Run 04 selection and three tests. |
+| `05_deberta_training_analysis.ipynb` | 10 | Failed Run 01, seven completed runs, Run 05 selection and three tests. |
+| `06_modernbert_training_analysis.ipynb` | 9 | Eight runs, Run 06 selection and three tests. |
+| `07_qwen_evaluation_analysis.ipynb` | 8 | Three strict evaluations. |
+| `08_apertus_evaluation_analysis.ipynb` | 8 | Three strict evaluations and invalid outputs. |
+| `09_mistral_evaluation_analysis.ipynb` | 8 | Three strict evaluations and example errors. |
+| `10_gemma_evaluation_analysis.ipynb` | 8 | Three strict evaluations and example errors. |
+| `11_phi4_evaluation_analysis.ipynb` | 10 | Three benchmarks with separate available conditions. |
+| `12_gpt_terra_evaluation_analysis.ipynb` | 10 | Three full API runs, usage and estimated costs. |
+| `13_mate_dataset_analysis.ipynb` | 5 | Overlap analysis and writable preparation of both fixed MATE CSVs. |
+| `14_llama_evaluation_analysis.ipynb` | 9 | Three strict evaluations, smoke override and comparison. |
+
+The static December 5 audit was followed by targeted corrections. Notebook 02 now describes the prepared UMWP schema. Notebook 04 names all three benchmarks in its interpretation. Notebooks 05 and 06 add MATE to their existing dataset tables and clarify validation-only checkpoint selection. Notebook 14 consolidates MATE analysis and replaces stray Python in Markdown with the comparison heading. All five passed fresh `fhgr` kernels from the repository root and `notebooks/` with unchanged existing numerical results and 13 pixel-identical retained figures. Notebook 03 already covered all three benchmarks. Notebook 13 was neither edited nor executed. It still parses the exact fingerprint phrase in section 13 and writes the two MATE exports when explicitly run. The consistency review used saved outputs and static inspection. The subsequent notebook privacy cleanup anonymized the saved tokenizer warning in notebook 01, made notebook 02 display a repository-relative dataset path, and made notebooks 05 and 06 display repository-relative model paths. Saved numerical values, execution counts, figures and experimental artifacts were preserved.
 
 ## 11. Limitations, contradictions and pending evidence
 
 - TeX says official SUM test preserved; actual preparation builds 70/15/15 from main Parquet, excluding publisher test. Align report later. Provisional LLM names are not final IDs.
 - Run 06 restore difference, one seed, unequal search budgets, missing immutable BERT/data revisions and joint tokenizer/domain changes limit claims. Exact grouping cannot prove semantic/pretraining isolation; UMWP conflicts/unknown categories require caution.
-- Remote retention of the selected checkpoints and tokenizers has not been verified.
+- Remote retention of selected checkpoints, local LLM weights and tokenizers remains unverified. BERT test JSONs omit dataset hashes, while the audit independently matched its prediction rows to the fixed benchmarks. Selected MathBERT, DeBERTa and ModernBERT configs requested `main` and record no resolved immutable revision. Full rerun reproducibility also depends on complete runtime manifests, immutable model and tokenizer revisions, original dataset provenance and hosted alias stability.
 
 - Comparative and qualitative analysis remains open. Keep frozen-prompt results and Phi-4 sensitivity conditions distinct in the final report.
 
@@ -258,16 +264,16 @@ Original BERT JSON/CSV values follow. Best epoch events (12.2) and restored-mode
 
 ### 12.4 Checkpoint paths and training runtimes
 
-Absolute paths are artifact provenance; checkpoints are not present locally. train_runtime is seconds, excluding queue/setup/download time.
+Checkpoint paths below are relative to the repository root. The checkpoints are absent locally. train_runtime is seconds, excluding queue/setup/download time.
 
 | Run | best_checkpoint | train_runtime (s) |
 | --- | --- | --- |
-| run_01 | `/home/arikanmurat@edu.local/projects/CDS1092_NLP_Project/models/bert/checkpoints/checkpoint-7980` | 2116.1642 |
-| run_02 | `/home/arikanmurat@edu.local/projects/CDS1092_NLP_Project/models/bert/run_02/checkpoints/checkpoint-11172` | 2967.4375 |
-| run_03 | `/home/arikanmurat@edu.local/projects/CDS1092_NLP_Project/models/bert/run_03/checkpoints/checkpoint-11172` | 2932.4643 |
-| run_04 | `/home/arikanmurat@edu.local/projects/CDS1092_NLP_Project/models/bert/run_04/checkpoints/checkpoint-11172` | 2933.9415 |
-| run_05 | `/home/arikanmurat@edu.local/projects/CDS1092_NLP_Project/models/bert/run_05/checkpoints/checkpoint-7980` | 2129.8538 |
-| run_06 | `/home/arikanmurat@edu.local/projects/CDS1092_NLP_Project/models/bert/run_06/checkpoints/checkpoint-7980` | 2982.7804 |
+| run_01 | `models/bert/checkpoints/checkpoint-7980` | 2116.1642 |
+| run_02 | `models/bert/run_02/checkpoints/checkpoint-11172` | 2967.4375 |
+| run_03 | `models/bert/run_03/checkpoints/checkpoint-11172` | 2932.4643 |
+| run_04 | `models/bert/run_04/checkpoints/checkpoint-11172` | 2933.9415 |
+| run_05 | `models/bert/run_05/checkpoints/checkpoint-7980` | 2129.8538 |
+| run_06 | `models/bert/run_06/checkpoints/checkpoint-7980` | 2982.7804 |
 
 ### 12.5 Epoch history
 
@@ -357,7 +363,7 @@ Hashes were computed from local file bytes on 2026-11-17 and verified on 2026-11
 
 **MATE** is the new external benchmark. The corrected raw file is `data/raw/mate/MATE Dataset.csv`. It replaces the two legacy MATE files under `data/raw/umwp/3. dataset/`. The official UMWP benchmark remains a separate dataset.
 
-On 2026-11-24, a read-only UTF-8 CSV audit found the exact header `pair_id,text,label,source,category`, with 10,000 data rows and no malformed or ragged records. All IDs, texts, labels and sources are populated. There are 5,000 ANSWERABLE and 5,000 UNANSWERABLE rows. Pair IDs are consecutive integers 1?5,000. Every pair has exactly two distinct question texts, one row per class, and a shared source. There are zero duplicate full rows, zero duplicate question texts and zero conflicting-label text groups, both for exact text and for text normalized using Unicode NFKC, case folding and whitespace collapsing. These checks establish structural integrity. Semantic pairing and label correctness were not adjudicated.
+On 2026-11-24, a read-only UTF-8 CSV audit found the exact header `pair_id,text,label,source,category`, with 10,000 data rows and no malformed or ragged records. All IDs, texts, labels and sources are populated. There are 5,000 ANSWERABLE and 5,000 UNANSWERABLE rows. Pair IDs are consecutive integers 1–5,000. Every pair has exactly two distinct question texts, one row per class, and a shared source. There are zero duplicate full rows, zero duplicate question texts and zero conflicting-label text groups, both for exact text and for text normalized using Unicode NFKC, case folding and whitespace collapsing. These checks establish structural integrity. Semantic pairing and label correctness were not adjudicated.
 
 | Source | Rows per class | Total |
 | --- | ---: | ---: |
@@ -368,13 +374,13 @@ On 2026-11-24, a read-only UTF-8 CSV audit found the exact header `pair_id,text,
 | SVAMP | 78 | 156 |
 | MultiArith | 65 | 130 |
 
-All 5,000 ANSWERABLE categories are empty. UNANSWERABLE codes 1?5 have 1,584, 2,426, 545, 198 and 247 rows respectively. Keep the original source values and category codes, with blanks preserved. The semantic mapping of codes and the dataset's release provenance remain unverified. SHA-256 of the audited raw bytes is `e2cfd8dd2cf9cb2761f68d148765e455f0cdc2cf37bfc61224e4de892e494e52`.
+All 5,000 ANSWERABLE categories are empty. UNANSWERABLE codes 1–5 have 1,584, 2,426, 545, 198 and 247 rows respectively. Keep the original source values and category codes, with blanks preserved. The semantic mapping of codes and the dataset's release provenance remain unverified. SHA-256 of the audited raw bytes is `e2cfd8dd2cf9cb2761f68d148765e455f0cdc2cf37bfc61224e4de892e494e52`.
 
 ### Pair-level exclusion and prepared benchmark
 
 [13_mate_dataset_analysis.ipynb](notebooks/13_mate_dataset_analysis.ipynb) verifies the recorded raw hash before loading records. It compares literal strings and keys normalized using Unicode NFKC, case folding and whitespace collapsing. Raw MATE shares 179 exact GSM8K questions and 28 additional normalized-only MultiArith questions with UMWP. The 207 questions all have matching ANSWERABLE labels. Both members of every affected pair were excluded to reduce evaluation-set overlap while preserving class balance and complete pairs. This removed 207 pairs and 414 rows (4.14%). No raw MATE match was found in any SUM split.
 
-The processed set contains 9,586 rows in 4,793 complete pairs, with 4,793 rows per class. Assertions verified one row per label per pair, consistent pair sources, required values present, zero exact or normalized duplicate texts or label conflicts, and zero exact and normalized overlap with SUM train, validation, test and UMWP test. The notebook preserves raw row order, original pair IDs, text, categorical labels, sources and category values, including empty categories for ANSWERABLE rows. After exclusion it assigns a unique sequential integer `id` from 1 to 9,586 as the first column in retained file order. The original `pair_id` continues to identify the pair. It adds `label_id` (ANSWERABLE=0, UNANSWERABLE=1) while keeping the standard string `label` column.
+The processed set contains 9,586 rows in 4,793 complete pairs, with 4,793 rows per class. Retained source totals are AQuA-RAT 5,410, DMath 2,060, GSM8K 1,372, ASDiv 514, SVAMP 156 and MultiArith 74. Retained UNANSWERABLE category counts for codes 1 through 5 are 1,523, 2,325, 523, 188 and 234. Assertions verified one row per label per pair, consistent pair sources, required values present, zero exact or normalized duplicate texts or label conflicts, and zero exact and normalized overlap with SUM train, validation, test and UMWP test. The notebook preserves raw row order, original pair IDs, text, categorical labels, sources and category values, including empty categories for ANSWERABLE rows. After exclusion it assigns a unique sequential integer `id` from 1 to 9,586 as the first column in retained file order. The original `pair_id` continues to identify the pair. It adds `label_id` (ANSWERABLE=0, UNANSWERABLE=1) while keeping the standard string `label` column.
 
 | Generated artifact | Contents | SHA-256 |
 | --- | --- | --- |
@@ -393,7 +399,7 @@ Offline checks passed for all 12 Python CLI entry points, all dataset loaders, M
 
 ### Completed MATE encoder evaluations on Mercury
 
-The three runs below completed on 2026-11-24. All 13 result files are available locally in commit `596029d`. Slurm job IDs and failure details come from the Mercury run history supplied by the user.
+The three runs below completed on 2026-11-24. All 13 result files are available locally in commit `596029d`. Slurm job IDs and failure details come from reported Mercury run history.
 
 | Encoder and artifact directory | Slurm job | Accuracy | Precision | Recall | F1 UNANSWERABLE | Macro-F1 | Correct / incorrect |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -424,32 +430,27 @@ Math problem:
 Label:
 ```
 
-Each run uses the fixed SUM test or full official UMWP CSV in saved row order. The local evaluators use one user message serialized by the model's native chat template, zero-shot, BF16 on an A100 80 GB PCIe, no quantization, greedy decoding, one beam and at most 16 new tokens. Qwen disables thinking explicitly. Apertus uses its default thinking-off mode. Mistral uses native Tekken serialization, Gemma its processor template and standard Phi-4 native ChatML. Per-run JSON records model ID, prompt, dataset hash and runtime settings. Byte hashes can differ across checkouts with different line endings.
+Each full run uses fixed SUM Test, full official UMWP or prepared MATE in saved row order. The local evaluators use one user message serialized by the model's native chat template, zero-shot, BF16 on an A100 80 GB PCIe, no quantization, greedy decoding, one beam and at most 16 new tokens. Qwen disables thinking explicitly. Apertus uses its default thinking-off mode. Mistral uses native Tekken serialization, Gemma its processor template and standard Phi-4 native ChatML. Per-run JSON records model ID, prompt, dataset hash and runtime settings. Byte hashes can differ across checkouts with different line endings.
 
 Surrounding whitespace is trimmed. Only the two exact uppercase labels are valid. INVALID counts as incorrect for full-dataset accuracy, occupies its own confusion-matrix column and contributes a missed positive when the true label is UNANSWERABLE. Precision, recall and F1 use UNANSWERABLE as positive, with zero for undefined denominators. The API shares the parser.
 
-### Original frozen prompt, strict scoring
+### Selected identifiers and recorded runtime
 
-Scores are percentages. The archived metrics are in `results/llm/<slug>/<dataset>/run_01/metrics.json` and `results/api/openai/gpt-6.1-terra/<dataset>/run_01/metrics.json`. Here `sum` is the 10,944-row SUM Test and `umwp` is the full 5,200-row external benchmark.
+| Model | Exact identifier | Documented size | Native template or interface |
+| --- | --- | --- | --- |
+| Qwen | `Qwen/Qwen3.6-27B` | 27B | Qwen native tokenizer chat template, thinking disabled |
+| Apertus | `swiss-ai/Apertus-v1.5-8B` | 8B | Apertus native tokenizer chat template, default thinking-off |
+| Mistral | `mistralai/Mistral-Small-3.2-24B-Instruct-2506` | 24B | Native Tekken serialization |
+| Gemma | `google/gemma-3-27b-it` | 27B | Native processor chat template |
+| Phi-4 | `microsoft/phi-4` | 14B | Native ChatML |
+| Llama | `meta-llama/Llama-3.1-8B-Instruct` | 8B | Native tokenizer chat template |
+| GPT Terra | `gpt-6.1-terra` | Undisclosed | Hosted Chat Completions |
 
-| Model | Dataset | Accuracy | Precision | Recall | F1 | INVALID rows |
-| --- | --- | ---: | ---: | ---: | ---: | ---: |
-| Qwen3.6-27B | SUM Test | 88.10 | 90.87 | 84.72 | 87.69 | 0 |
-| Qwen3.6-27B | UMWP | 93.19 | 94.11 | 92.15 | 93.12 | 0 |
-| Apertus v1.5-8B | SUM Test | 55.51 | 89.96 | 12.45 | 21.87 | 21 |
-| Apertus v1.5-8B | UMWP | 55.69 | 94.63 | 12.19 | 21.60 | 20 |
-| Mistral Small 3.2 24B | SUM Test | 74.57 | 86.13 | 58.57 | 69.73 | 0 |
-| Mistral Small 3.2 24B | UMWP | 80.96 | 94.48 | 65.77 | 77.55 | 0 |
-| Gemma 3 27B IT | SUM Test | 73.88 | 70.18 | 83.02 | 76.07 | 0 |
-| Gemma 3 27B IT | UMWP | 86.85 | 93.59 | 79.12 | 85.74 | 0 |
-| Standard Phi-4 14B | UMWP | 48.50 | 0.00 | 0.00 | 0.00 | 1943 |
-| GPT-6.1 Terra (API) | SUM Test | 86.04 | 90.93 | 80.06 | 85.15 | 0 |
-| GPT-6.1 Terra (API) | UMWP | 92.42 | 95.17 | 89.38 | 92.19 | 0 |
-| GPT-6.1 Terra (API) | MATE | 85.43 | 92.54 | 77.07 | 84.10 | 0 |
+Local sizes are documented model designations. Local run metadata records torch 2.11.0+cu128, CUDA 12.8 and Transformers 5.22.2, except Apertus records Transformers 5.14.0.dev0. It also records model and evaluator fingerprints. The referenced weights were unavailable to the audit. Section 17 gives the general results and section 15 identifies the archived paths.
 
 ### Standard Phi-4 prompt sensitivity and offline postprocessing
 
-Standard `microsoft/phi-4` (14B) is distinct from Phi-4-reasoning-plus. UMWP `run_01` used the original prompt. `src/32_evaluate_phi4_prompt_sensitivity.py` removes the period after `UNANSWERABLE` in the label instruction for `run_02`, retaining the strict parser. The standard evaluator and SLURM wrapper expose a failed-smoke override for documented sensitivity work. An original-prompt SUM result is absent.
+Standard `microsoft/phi-4` (14B) is distinct from Phi-4-reasoning-plus. UMWP `run_01` used the original prompt. `src/32_evaluate_phi4_prompt_sensitivity.py` removes the period after `UNANSWERABLE` in the label instruction for `run_02`, retaining the strict parser. The standard evaluator and SLURM wrapper expose a failed-smoke override for documented sensitivity work. An original-prompt SUM result is unavailable. Original strict UMWP `run_01` scored 48.50% accuracy, 0.00% positive precision, recall and F1, with 1,943 INVALID responses (37.37%).
 
 | Dataset | Condition | Accuracy | Precision | Recall | F1 | INVALID rows |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
@@ -458,7 +459,7 @@ Standard `microsoft/phi-4` (14B) is distinct from Phi-4-reasoning-plus. UMWP `ru
 | UMWP | Modified prompt, strict | 81.69 | 96.52 | 66.12 | 78.48 | 115 |
 | UMWP | Modified prompt, offline extraction | 83.73 | 96.26 | 70.19 | 81.18 | 0 |
 
-Strict results are archived under `results/llm/phi-4/<dataset>/run_02/`. The paired `run_02_cleaned/predictions.csv` files apply researcher-initiated label extraction to the stored generations. Comparison by row confirms that previously invalid responses were replaced by the exact label on the first nonblank line (1,683 SUM and 115 UMWP). All true labels, texts, generated token IDs and cap flags are unchanged. The cleaned scores above are computed from those CSVs. Cite the preserved strict CSVs for verbatim model output. Treat the prompt change and the parser change as separate sensitivity conditions, outside the original frozen-prompt comparison.
+Strict results are archived under `results/llm/phi-4/<dataset>/run_02/`. The paired `run_02_cleaned/predictions.csv` files apply researcher-initiated label extraction to the stored generations. Comparison by row confirms that previously invalid responses were replaced by the exact label on the first nonblank line (1,683 SUM and 115 UMWP). All true labels, texts, generated token IDs and cap flags are unchanged. Historical cleaned SUM and UMWP directories contain prediction CSVs only, with `raw_response` rewritten on rescued rows. The corresponding strict `run_02/predictions.csv` files retain the original generations. The cleaned scores above are computed from those CSVs. Cite the preserved strict CSVs for verbatim model output. Treat the prompt change and the parser change as separate sensitivity conditions, outside the original frozen-prompt comparison.
 
 ### Standard Phi-4 MATE conditions
 
@@ -470,7 +471,7 @@ All conditions cover the same 9,586 rows. Scores are percentages, with UNANSWERA
 | Modified prompt, strict (`run_02`) | 73.47 | 91.81 | 52.37 | 66.69 | 205 | 2.14 |
 | Modified prompt, offline first-line extraction (`run_02_cleaned`) | 75.23 | 91.15 | 55.89 | 69.30 | 0 | 0.00 |
 
-The exact-label parser was applied to the first non-empty line of previously INVALID responses after trimming whitespace. Strict-valid labels were retained. This rule reproduced every archived SUM and UMWP cleanup decision and recovered 205 UNANSWERABLE labels on MATE. The MATE copy retains the complete `raw_response` field on every row. Only `prediction` and `valid` change on rescued rows. The cleaned confusion matrix has rows ANSWERABLE and UNANSWERABLE and columns ANSWERABLE, UNANSWERABLE and INVALID: `[[4533, 260, 0], [2114, 2679, 0]]`. The original strict responses and predictions remain in `run_02`.
+The exact-label parser was applied to the first non-empty line of previously INVALID responses after trimming whitespace. Strict-valid labels were retained. This rule reproduced every archived SUM and UMWP cleanup decision and recovered 205 UNANSWERABLE labels on MATE. The MATE copy retains the complete `raw_response` field on every row. Only `prediction` and `valid` change on rescued rows. In the cleaned MATE JSON, the nested source-run `run.invalid_output_policy` retains the strict parser description. The top-level policy and `run.evaluation_condition` identify cleaned scoring. The cleaned confusion matrix has rows ANSWERABLE and UNANSWERABLE and columns ANSWERABLE, UNANSWERABLE and INVALID: `[[4533, 260, 0], [2114, 2679, 0]]`. The original strict responses and predictions remain in `run_02`.
 
 New artifacts are `predictions.csv`, `metrics.json` and `confusion_matrix.csv` under `results/llm/phi-4/mate/run_02_cleaned/`. The cleaned results were independently recomputed from reloaded predictions and reconciled against the fixed benchmark IDs, texts, labels and metadata. All protected Phi-4 inputs, including the archived SUM and UMWP cleaned CSVs, retained their hashes.
 
@@ -495,7 +496,7 @@ The [Terra notebook](notebooks/12_gpt_terra_evaluation_analysis.ipynb) now compa
 
 ### Blocked or limited model attempts
 
-- **Meta Llama 3.3 70B Instruct:** Mercury CUDA diagnostic job 1894 confirmed both NVIDIA A100 80 GB GPUs were individually accessible. All eight CPU-to-GPU transfers passed and all eight GPU-to-GPU transfers failed. Silent data corruption occurred in both directions with FP32 and BF16. The hardware, driver or system configuration cause remains unconfirmed. This makes the existing unquantized two-GPU 70B setup unreliable. The original evaluator and its forward, activation, boundary and transfer diagnostics are preserved in `src/29_evaluate_llama_70b.py` and `slurm/evaluate_llama_70b.sh`. The standalone CUDA transfer diagnostic and downloaded 70B checkpoint were untouched.
+- **Meta Llama 3.3 70B Instruct:** Mercury CUDA diagnostic job 1894 confirmed both NVIDIA A100 80 GB GPUs were individually accessible. All eight CPU-to-GPU transfers passed and all eight GPU-to-GPU transfers failed. Silent data corruption occurred in both directions with FP32 and BF16. The hardware, driver or system configuration cause remains unconfirmed. This made the unquantized two-GPU 70B setup unreliable. The team chose a single-GPU 8B model while keeping unquantized evaluation and avoiding CPU offloading. The original evaluator and its forward, activation, boundary and transfer diagnostics are preserved in `src/29_evaluate_llama_70b.py` and `slurm/evaluate_llama_70b.sh`. The standalone CUDA transfer diagnostic and downloaded 70B checkpoint were untouched.
 - **Phi-4-reasoning-plus:** `src/30_evaluate_phi4.py` targets `microsoft/Phi-4-reasoning-plus` with a native template that inserts a reasoning system message. Reasoning text can consume the 16-token budget before a final label, and a completed reasoning trace still fails strict whole-response matching. The diagnostic tests budgets 16/64/256/512 on two probes and can extract a standalone final label after a completed reasoning block. Those diagnostic conditions differ from the benchmark protocol. There is no full saved result, so use the standard Phi-4 artifacts for the completed Microsoft family evaluation.
 
 
@@ -505,7 +506,7 @@ The replacement is `meta-llama/Llama-3.1-8B-Instruct`, reported downloaded on Me
 
 The evaluator uses the original frozen user prompt, native chat template, greedy decoding (temperature 0, one beam), and a 16-token cap. It removes only the terminal EOS when decoding and uses the shared strict label parser, INVALID policy and metrics. The shared loader checks the fixed SUM, UMWP and MATE CSV hashes. Each `results/llm/llama-3.1-8b-instruct/<dataset>/run_01/` directory uses the existing SQLite checkpoint, model and source fingerprints, predictions, metrics and confusion-matrix conventions. Resume with the same dataset and run ID.
 
-After the integration is available on Mercury, run the smoke test from the project root.
+The historical single-GPU smoke command ran from the Mercury project root.
 
 ```bash
 cd ~/projects/CDS1092_NLP_Project
@@ -518,7 +519,7 @@ Mercury job 1895 successfully loaded Llama 3.1-8B-Instruct in BF16 on one NVIDIA
 
 A two-question smoke test checks technical readiness and gives a small behavioral signal. The full fixed benchmark measures classification performance. Following the Phi-4 approach, benchmark invocations run the same probes first and stop by default if either fails. An explicit `--allow-failed-smoke` allows scoring after a completed failed probe check. Model-loading, CUDA and generation exceptions still abort. The same loaded model continues into the benchmark, with the prompt, decoding, strict parser and scoring unchanged. The run manifest and exported metrics record `smoke_test_passed`, `allow_failed_smoke` and `failed_smoke_override_applied`. Use the same flag when resuming a run with that manifest.
 
-From the Mercury project root, after deploying the override:
+The historical benchmark invocations after deploying the override were:
 
 ```bash
 sbatch slurm/evaluate_llama.sh sum run_01 --allow-failed-smoke
@@ -526,7 +527,7 @@ sbatch slurm/evaluate_llama.sh umwp run_01 --allow-failed-smoke
 sbatch slurm/evaluate_llama.sh mate run_01 --allow-failed-smoke
 ```
 
-All three benchmarks completed, with nine archived result files in `1070238` under `results/llm/llama-3.1-8b-instruct/{sum,umwp,mate}/run_01/`. The original frozen prompt and strict parser were used. Each manifest records a failed smoke, the requested override and its application.
+The reported Mercury benchmark jobs 1896, 1897 and 1898 completed. The checkout verifies all three benchmarks through nine archived result files in `1070238` under `results/llm/llama-3.1-8b-instruct/{sum,umwp,mate}/run_01/`. The original frozen prompt and strict parser were used. Each manifest records a failed smoke, the requested override and its application.
 
 | Dataset | Rows | Accuracy (%) | Precision (%) | Recall (%) | F1 (%) | INVALID rows |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -557,27 +558,22 @@ Independently validated the dataset hashes, saved row order, texts, labels, IDs 
 
 The earlier script inventory covers `src/01_*` through `src/24_*`. Tests live in `tests/` and cover the training workflow, each LLM evaluator and CUDA transfer diagnostics. Encoder training manifests are `configs/training_runs.json` and `configs/training_runs07_08.json`. API dependencies are in `requirements-api.txt`.
 
-### LLM notebooks
+### Notebooks
 
-- [07_qwen_evaluation_analysis.ipynb](notebooks/07_qwen_evaluation_analysis.ipynb)
-- [08_apertus_evaluation_analysis.ipynb](notebooks/08_apertus_evaluation_analysis.ipynb)
-- [09_mistral_evaluation_analysis.ipynb](notebooks/09_mistral_evaluation_analysis.ipynb)
-- [10_gemma_evaluation_analysis.ipynb](notebooks/10_gemma_evaluation_analysis.ipynb)
-- [11_phi4_evaluation_analysis.ipynb](notebooks/11_phi4_evaluation_analysis.ipynb)
-- [12_gpt_terra_evaluation_analysis.ipynb](notebooks/12_gpt_terra_evaluation_analysis.ipynb)
-
-All twelve notebooks parse as JSON and contain saved execution outputs with no recorded error cells. This audit did not execute them.
+Section 10 inventories all 14 notebooks, including MATE preparation and Llama analysis. The local LLM and Terra notebooks use full benchmark exports. Terra's first-10 smoke run is outside the scientific comparison.
 
 ### Result paths
 
-- `results/bert/run_01`?`run_06`, `results/mathbert/run_01`?`run_05`, and `results/{deberta,modernbert}/run_01`?`run_08` hold encoder training artifacts, including failed DeBERTa Run 01. Only the selected runs contain `sum_test/` and `umwp/`.
-- `results/llm/{qwen3.6-27b,apertus-v1.5-8b,mistral-small-3.2-24b,gemma-3-27b-it}/{sum,umwp}/run_01/` contains the frozen strict prediction, metrics and confusion-matrix files.
+- `results/bert/run_01`–`run_06`, `results/mathbert/run_01`–`run_05`, and `results/{deberta,modernbert}/run_01`–`run_08` hold encoder training artifacts, including failed DeBERTa Run 01. Only the selected runs contain `sum_test/`, `umwp/` and `mate/` evaluations.
+- `results/llm/{qwen3.6-27b,apertus-v1.5-8b,mistral-small-3.2-24b,gemma-3-27b-it}/{sum,umwp,mate}/run_01/` contains the frozen strict prediction, metrics and confusion-matrix files.
 - `results/llm/phi-4/{sum,umwp,mate}/{run_02,run_02_cleaned}/` and `results/llm/phi-4/{umwp,mate}/run_01/` hold the Phi-4 conditions. The SUM and UMWP cleaned directories contain predictions only. The MATE cleaned directory also contains metrics and a confusion matrix.
 - `results/llm/llama-3.1-8b-instruct/{sum,umwp,mate}/run_01/` contains the original-prompt strict runs and documented smoke override.
-- `results/api/openai/gpt-6.1-terra/{sum,umwp}/run_01/` and `results/api/openai/gpt-6.1-terra/umwp/limit_10/run_01/` hold API outputs and metadata. SQLite checkpoints are ignored.
+- `results/api/openai/gpt-6.1-terra/{sum,umwp,mate}/run_01/` and `results/api/openai/gpt-6.1-terra/umwp/limit_10/run_01/` hold API outputs and metadata. The three full exports are tracked. The limited UMWP export is local and untracked at the audit snapshot. SQLite checkpoints are ignored.
 - `results/encoder_training_comparison.md` and `results/final_test_comparison.md` are existing local reports.
 
 ## 16. Encoder run register
+
+The register contains 26 completed runs and one failed attempt. Encoder IDs are `bert-base-uncased`, `tbs17/MathBERT-custom`, `microsoft/deberta-v3-base` and `answerdotai/ModernBERT-base`. BERT Run 02 and MathBERT Run 04 loaded their `models/<family>/<run>/best_model/` exports. DeBERTa Run 05 and ModernBERT Run 06 loaded their `models/<family>/<run>/checkpoints/checkpoint-11172/` directories. Sections 5–8 preserve the settings, exploratory chronology and restore discrepancy.
 
 This table uses `best_checkpoint_validation_f1` and the recorded checkpoint step from each run's validation JSON. The planned epoch budget comes from the saved configuration. At 1,596 steps per epoch, checkpoint step identifies the selected epoch.
 
@@ -613,11 +609,48 @@ This table uses `best_checkpoint_validation_f1` and the recorded checkpoint step
 
 The four validation selections and frozen test results follow. Each test cell reports accuracy / UNANSWERABLE precision / recall / F1 as percentages. The full artifacts also include macro-F1, predictions and confusion matrices.
 
-| Encoder | Selected run | Evaluator loaded under `models/` | SUM Test | UMWP |
-| --- | --- | --- | --- | --- |
-| BERT | run_02 | `bert/run_02/best_model/` | 84.80 / 85.46 / 83.86 / 84.65 | 67.62 / 73.02 / 55.88 / 63.31 |
-| MathBERT | run_04 | `mathbert/run_04/best_model/` | 77.79 / 78.50 / 76.54 / 77.51 | 59.00 / 59.47 / 56.50 / 57.95 |
-| DeBERTa-v3-base | run_05 | `deberta/run_05/checkpoints/checkpoint-11172/` | 86.71 / 86.39 / 87.13 / 86.76 | 71.25 / 75.24 / 63.35 / 68.78 |
-| ModernBERT-base | run_06 | `modernbert/run_06/checkpoints/checkpoint-11172/` | 87.61 / 90.32 / 84.25 / 87.18 | 69.69 / 79.66 / 52.88 / 63.57 |
+| Encoder | Selected run | Evaluator loaded under `models/` | SUM Test | UMWP | MATE |
+| --- | --- | --- | --- | --- | --- |
+| BERT | run_02 | `bert/run_02/best_model/` | 84.80 / 85.46 / 83.86 / 84.65 | 67.62 / 73.02 / 55.88 / 63.31 | 74.02 / 73.05 / 76.13 / 74.56 |
+| MathBERT | run_04 | `mathbert/run_04/best_model/` | 77.79 / 78.50 / 76.54 / 77.51 | 59.00 / 59.47 / 56.50 / 57.95 | 66.68 / 64.55 / 73.98 / 68.95 |
+| DeBERTa-v3-base | run_05 | `deberta/run_05/checkpoints/checkpoint-11172/` | 86.71 / 86.39 / 87.13 / 86.76 | 71.25 / 75.24 / 63.35 / 68.78 | 76.00 / 75.00 / 77.99 / 76.47 |
+| ModernBERT-base | run_06 | `modernbert/run_06/checkpoints/checkpoint-11172/` | 87.61 / 90.32 / 84.25 / 87.18 | 69.69 / 79.66 / 52.88 / 63.57 | 73.51 / 74.30 / 71.90 / 73.08 |
 
-See [PROJECT_PROGRESS.md](PROJECT_PROGRESS.md) for the worktree state and prioritized handover.
+See [PROJECT_PROGRESS.md](PROJECT_PROGRESS.md) for the project status and remaining work.
+
+## 17. Verified three-benchmark results
+
+The final consistency review verified all **38 tracked full prediction files**, correcting the original audit tally of 37. The inventory comprises 12 selected encoder conditions, 21 selected LLM conditions including cleaned Phi-4, two additional original-strict Phi-4 conditions and three additional modified-strict Phi-4 conditions. The local Terra first-10 smoke run is outside this inventory. The review checked full benchmark row order, texts, true labels, IDs and available metadata, reproduced strict parsing and cleaned extraction, and reconstructed scores, INVALID counts and rates, and confusion matrices. All 36 available metric reports and matrix CSVs agreed. The historical cleaned Phi-4 SUM and UMWP directories contain predictions only, so their scores and matrices were reconstructed directly. All eight recorded dataset fingerprints matched. Recorded run hashes were checked against file-byte or LF-normalized hashes, according to the artifact representation.
+
+Matrix rows are actual ANSWERABLE and UNANSWERABLE. Encoder columns are predicted ANSWERABLE and UNANSWERABLE. LLM matrices add INVALID as the last column. INVALID contributes a miss for the true class and counts as incorrect in full-dataset accuracy. Encoder macro-F1 is saved. LLM macro-F1 below is independently derived as the mean of the two true-class F1 scores under that policy. Invalid rates shown below are counts divided by the full benchmark size. Encoder prediction uses argmax and has no INVALID category.
+
+Each benchmark cell reports **accuracy / UNANSWERABLE precision / UNANSWERABLE recall / UNANSWERABLE F1 / macro-F1**, then INVALID count and rate for LLMs. The artifact column gives paths under `results/`. Encoders use `sum_test` for SUM Test. LLMs use `sum`.
+
+| Approach | Model | SUM Test (10,944) | UMWP (5,200) | MATE (9,586) | Artifact directories |
+| --- | --- | --- | --- | --- | --- |
+| Fine-tuned encoder | BERT | 84.80% / 85.46% / 83.86% / 84.65% / 84.79% | 67.62% / 73.02% / 55.88% / 63.31% / 67.16% | 74.02% / 73.05% / 76.13% / 74.56% / 74.01% | `bert/run_02/{sum_test,umwp,mate}/` |
+| Fine-tuned encoder | MathBERT | 77.79% / 78.50% / 76.54% / 77.51% / 77.78% | 59.00% / 59.47% / 56.50% / 57.95% / 58.97% | 66.68% / 64.55% / 73.98% / 68.95% / 66.50% | `mathbert/run_04/{sum_test,umwp,mate}/` |
+| Fine-tuned encoder | DeBERTa | 86.71% / 86.39% / 87.13% / 86.76% / 86.70% | 71.25% / 75.24% / 63.35% / 68.78% / 71.07% | 76.00% / 75.00% / 77.99% / 76.47% / 75.99% | `deberta/run_05/{sum_test,umwp,mate}/` |
+| Fine-tuned encoder | ModernBERT | 87.61% / 90.32% / 84.25% / 87.18% / 87.60% | 69.69% / 79.66% / 52.88% / 63.57% / 68.81% | 73.51% / 74.30% / 71.90% / 73.08% / 73.51% | `modernbert/run_06/{sum_test,umwp,mate}/` |
+| Zero-shot LLM | Qwen | 88.10% / 90.87% / 84.72% / 87.69% / 88.09% · 0 (0.00%) INVALID | 93.19% / 94.11% / 92.15% / 93.12% / 93.19% · 0 (0.00%) INVALID | 84.58% / 89.36% / 78.51% / 83.59% / 84.52% · 0 (0.00%) INVALID | `llm/qwen3.6-27b/{sum,umwp,mate}/run_01/` |
+| Zero-shot LLM | Apertus | 55.51% / 89.96% / 12.45% / 21.87% / 45.43% · 21 (0.19%) INVALID | 55.69% / 94.63% / 12.19% / 21.60% / 45.44% · 20 (0.38%) INVALID | 52.85% / 88.71% / 6.72% / 12.49% / 40.22% · 52 (0.54%) INVALID | `llm/apertus-v1.5-8b/{sum,umwp,mate}/run_01/` |
+| Zero-shot LLM | Mistral | 74.57% / 86.13% / 58.57% / 69.73% / 73.90% · 0 (0.00%) INVALID | 80.96% / 94.48% / 65.77% / 77.55% / 80.51% · 0 (0.00%) INVALID | 72.71% / 89.00% / 51.83% / 65.51% / 71.47% · 0 (0.00%) INVALID | `llm/mistral-small-3.2-24b/{sum,umwp,mate}/run_01/` |
+| Zero-shot LLM | Gemma | 73.88% / 70.18% / 83.02% / 76.07% / 73.66% · 0 (0.00%) INVALID | 86.85% / 93.59% / 79.12% / 85.74% / 86.77% · 0 (0.00%) INVALID | 70.72% / 83.82% / 51.35% / 63.68% / 69.58% · 0 (0.00%) INVALID | `llm/gemma-3-27b-it/{sum,umwp,mate}/run_01/` |
+| Zero-shot LLM | Phi-4[^phi4] | 79.30% / 83.01% / 73.68% / 78.07% / 79.24% · 0 (0.00%) INVALID | 83.73% / 96.26% / 70.19% / 81.18% / 83.43% · 0 (0.00%) INVALID | 75.23% / 91.15% / 55.89% / 69.30% / 74.27% · 0 (0.00%) INVALID | `llm/phi-4/{sum,umwp,mate}/run_02_cleaned/` |
+| Zero-shot LLM | Llama | 53.46% / 91.65% / 7.62% / 14.07% / 41.08% · 0 (0.00%) INVALID | 55.31% / 92.07% / 11.62% / 20.63% / 44.77% · 1 (0.02%) INVALID | 54.14% / 89.31% / 9.41% / 17.03% / 42.67% · 0 (0.00%) INVALID | `llm/llama-3.1-8b-instruct/{sum,umwp,mate}/run_01/` |
+| Zero-shot LLM | GPT Terra | 86.04% / 90.93% / 80.06% / 85.15% / 85.99% · 0 (0.00%) INVALID | 92.42% / 95.17% / 89.38% / 92.19% / 92.42% · 0 (0.00%) INVALID | 85.43% / 92.54% / 77.07% / 84.10% / 85.32% · 0 (0.00%) INVALID | `api/openai/gpt-6.1-terra/{sum,umwp,mate}/run_01/` |
+
+[^phi4]: The overview uses the modified prompt and offline exact-label extraction from the first non-empty line of previously invalid responses. The other selected LLM rows use the original strict protocol. Section 14 preserves Phi-4's condition-specific scores and provenance. Cleaned SUM and UMWP scores and matrices are reconstructed from the saved predictions, and cleaned MATE has separate scored artifacts.
+
+## 18. Preliminary findings and work remaining
+
+- Qwen leads by observed UNANSWERABLE F1 on SUM Test and UMWP. GPT Terra leads on MATE. ModernBERT leads the encoders on SUM Test and DeBERTa leads them on both external benchmarks.
+- All four encoders have higher UNANSWERABLE F1 on MATE than UMWP. All seven LLMs in the selected overview have lower UNANSWERABLE F1 on MATE than UMWP, including Phi-4 under the disclosed cleaned condition.
+- Apertus and Llama show high positive precision and very low positive recall. The larger selected local LLMs score higher than the two 8B selections across these benchmarks. Parameter count varies alongside model family, pretraining, instruction tuning and chat template. The observed association is descriptive.
+- Phi-4 is sensitive to both prompt punctuation and output parsing. Its original, modified and cleaned conditions document distinct effects on scores and INVALID counts.
+
+These observations are preliminary evidence for FF1–FF3. Single-seed runs, unequal search budgets, task-specific data access, differing pretraining and tokenizers, and unknown semantic overlap limit interpretation. Statistical significance, benchmark contamination and causal effects remain unestablished.
+
+The remaining work is the final eleven-model comparison, comprehensive cross-model error analysis, final FF1–FF3 synthesis, revision and completion of the scientific report, presentation, and final reproducibility review. `results/final_test_comparison.md` preserves the historical four-encoder, two-dataset comparison. The sibling draft has the original research questions and provisional methods. Its publisher SUM test claim, proposed LLM roster and UMWP-only transfer design require revision against the archived experiments. No presentation deliverable was located in the inspected repositories.
+
+Artifact-level reproducibility is established through dataset fingerprints, row alignment and independent metric reconstruction. Full rerun reproducibility remains open pending verification of remote checkpoint and tokenizer retention, immutable model revisions, upstream dataset provenance, runtime manifests and stability of the hosted alias.

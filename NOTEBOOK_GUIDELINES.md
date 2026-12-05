@@ -1,114 +1,100 @@
-# CDS1092 NLP Project: Notebook Guidelines
+﻿# CDS1092 NLP Project — Notebook Guidelines
 
-Last updated: **2026-11-19** (Europe/Zurich).
+Last updated **2026-12-05** (Europe/Zurich).
 
-Start with [PROJECT_PROGRESS.md](PROJECT_PROGRESS.md); use [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) for data, metric and experiment evidence. This standard is based on the revised `notebooks/03_bert_training_analysis.ipynb`. It applies to the four encoder training-analysis notebooks and any future encoder analysis notebooks.
+Use [PROJECT_PROGRESS.md](PROJECT_PROGRESS.md) for status and [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) for methodology, run metadata and results. These guidelines apply to dataset, encoder, LLM and cross-model notebooks. Keep experiment history and full result registers in the technical context. Update conventions when the project adopts a reusable practice or encounters a logging or schema difference that requires explicit handling.
 
-**Maintenance:** Update when a reusable notebook convention is agreed or a real logging/schema difference requires explicit handling. Keep experiment outcomes in the technical context and current status in the progress file. Do not rewrite conventions merely to fit an unsupported assumption. User instruction is required for notebook changes; this document does not authorize automatic edits or execution.
+## 1. General standards
 
-## 1. Principles
+- Write titles, headings, explanations, tables, captions and figure labels in English. Use one Markdown title, numbered second-level sections in logical order, and subordinate headings where needed. Introduce the objective and scope before presenting evidence.
+- Use the project’s dataset, label and metric names consistently. State that the task classifies mathematical word problems by answerability from question text alone. Keep observations, possible explanations and limitations distinct. End with the findings that answer the notebook’s objective.
+- Load saved experimental data and settings dynamically from the relevant artifacts. Derive narrative numbers from those sources when practical. Cite repository-relative paths and distinguish settings recorded in a run from settings specified in scripts. Treat missing or contradictory metadata explicitly.
+- Make each notebook self-contained. Resolve the repository root from the working directory and its ancestors using project-specific sentinels such as `src/` and the expected dataset or result directory. Support launches from the repository root and `notebooks/`. Define imports, helpers and variables before use. Avoid machine-specific paths and dependencies on another notebook’s kernel.
+- Use existing environments and dependencies, including pandas, matplotlib, the standard library and IPython display utilities where appropriate. Discover run directories deterministically and validate the intended run set, required files, schemas, keys, label ordering and counts. Raise path-specific errors for missing required inputs and label pending or unavailable optional inputs. Surface conflicting settings.
+- Use compact tables and figures that support the analysis. Put common settings in one place, vary only the columns needed to compare runs, and avoid repeating the same metrics, configuration or interpretation across sections.
 
-- Use English headings, explanations, tables and figure labels, even when discussion with the user is Turkish.
-- Write concise, factual scientific prose. Separate observations, hypotheses and unresolved limitations. Do not claim significance, causation or superiority without evidence.
-- Analysis notebooks read saved artifacts. No training, model loading, inference, GPU work or dataset preparation. Do not import/execute a training script to obtain metadata.
-- Read actual JSON/CSV results; never manually copy available metrics into notebook code. Derive interpretation numbers from loaded records so prose cannot silently drift.
-- Be self-contained and fresh-kernel Run All compatible. Include imports, root discovery, helper functions and definitions before use. Saved output is not proof of reproducibility by itself.
-- Compare runs in shared tables/figures rather than six repetitive run sections. Avoid duplicated code, unnecessary complexity, decorative charts and repeated shared settings.
-- Never invent missing configuration/metrics. Explain supported fallbacks and stop or clearly mark unavailable data when required evidence is absent. Do not silently substitute another run's settings.
-- Keep each encoder's experimental history in its own notebook. Use the cross-model report for comparisons between selected encoders.
+## 2. Notebook types
 
-## 2. Standard training-analysis structure
+### A. Dataset analysis and preparation
 
-### 1. Introduction
+1. Introduce the dataset, role, provenance, input files and documented release or revision. Mark provenance gaps explicitly.
+2. Explain the schema and label definitions. Check class balance, source and category distributions where applicable, missing values, duplicate texts and conflicting labels. Keep category-code interpretations tied to verified mappings.
+3. Report text lengths and, when relevant, tokenizer lengths, truncation thresholds, tokenizer identity and settings. State which splits were inspected.
+4. Document split rules or overlap checks, including the comparison unit, normalization rule and any pair-preserving exclusions. Include fingerprints and specify whether they cover file bytes or normalized bytes. Explain what the checks establish and what remains unknown.
+5. For authorized preparation, identify each output and validate expected schema, row count, order, labels, pairing and fingerprints after export. State whether an existing file will be overwritten. Read-only analyses stop at inspection and interpretation.
 
-**Purpose:** identify the research task, model and scope in one short paragraph. State answerability classification rather than solving; ANSWERABLE=0, UNANSWERABLE=1 and positive class UNANSWERABLE; SUM training/validation/test and UMWP external evaluation. Explain that saved experiments are analyzed, no model is run.
+Notebook 13 prepares MATE and writes `data/processed/mate/test.csv` and `data/processed/mate/excluded_pairs.csv`. Its raw-file check relies on the exact phrase `SHA-256 of the audited raw bytes is` and its value in `PROJECT_CONTEXT.md`. Preserve compatibility until the notebook and its fingerprint source can be changed together. Notebook 01 loads tokenizer assets for its length analysis and may download them on a cold cache. Dataset exports and tokenizer downloads require an execution scope that covers them.
 
-**Data:** model identity and authoritative label/dataset protocol from configuration/scripts. No figure is needed. Avoid a literature review, unsupported model claims or a repeated project history.
+### B. Encoder training and evaluation
 
-### 2. Experiment Configuration
+Preserve the seven-section structure.
 
-**Purpose:** make differences between available runs visible. **Data:** each run's config.json and validation_metrics.json.configuration, plus history/checkpoint metadata for best epoch.
+1. **Introduction.** State the objective, model, scope and evidence sources. Describe SUM training and validation and the three frozen test benchmarks. Make clear that the notebook analyzes saved experiments.
+2. **Experiment Configuration.** Use a compact table, typically Run, Learning Rate, Max Epochs and Best Epoch. Compare settings that differ and describe shared settings once after checking them. For BERT Run 01, use the configuration embedded in its validation report and cite that fallback. Where the learning-rate schedule depends on the planned epoch budget, explain the changed warmup and decay horizon. Preserve completed and failed runs and explain exclusions.
+3. **Validation Results.** Show each completed run’s best epoch, accuracy, UNANSWERABLE precision, recall and F1 from the original validation event. Match the checkpoint step and saved F1 to the history. Report restored-checkpoint reevaluation separately, including the BERT Run 06 discrepancy. See the event-log rules below.
+4. **Training Analysis.** Plot training loss, validation loss and validation F1 at actual logged epoch coordinates. Exclude restored reevaluation from epoch curves. Keep colors consistent per run and use labeled cohorts when needed for readability. Explain observed trends briefly. Preserve short or stopped trajectories.
+5. **Model Selection.** Select checkpoints exclusively by original UNANSWERABLE validation F1. State the run, checkpoint, best epoch and, where useful, the margin in percentage points. For a single completed run, describe checkpoint selection within that run. Preserve actual exploratory chronology and unequal search budgets. BERT Runs 05 and 06 entered Git after the Run 02 test-results commit. Commit order provides only limited evidence of execution timing. Test results never select checkpoints or hyperparameters.
+6. **Test Evaluation.** Use the same frozen validation-selected checkpoint across SUM Test, UMWP and MATE. Load its saved test artifacts and provide one compact results table and a confusion matrix for each available benchmark. Check saved matrix and metric consistency and report transfer gaps in percentage points. Preserve the full primary UMWP benchmark, including conflicting-label rows, and label any sensitivity analysis separately.
+7. **Conclusion.** Summarize performance and transfer patterns and state the relevant limits. Refer to the selected run for provenance and leave learning rates and epoch budgets in Experiment Configuration.
 
-Use one compact shared table, preferably Run, Learning Rate, Max Epochs, Best Epoch. Include batch size, warmup steps or other columns only when essential to comparability or when they differ. Explain common model/length/batch/seed/optimizer/scheduler/decay/warmup/early-stopping settings once in a short paragraph, sourced from artifacts or explicitly attributed to scripts. Check shared values before describing them as shared.
+**Training histories are event logs.** For the existing BERT schema, verify the single `train_runtime` summary boundary. Match the selected checkpoint to an original validation event before that boundary and retain the restored evaluation after it separately, even when values agree. Restored evaluation can inherit the final training epoch. `groupby(epoch).last()` and blind duplicate removal can replace the original final-epoch record. Validate event boundaries for other schemas and flag ambiguous original events before ranking runs.
 
-For BERT Run 01, config.json is absent: explicitly use report.configuration, not inferred defaults. If overlapping config/report fields conflict, surface the inconsistency. A change in max epochs also changes the linear schedule/warmup horizon; do not describe a longer-budget run as a simple continuation.
+### C. LLM evaluation
 
-Avoid large repeated parameter tables, assuming identical tokenizers across models, or filling undocumented library defaults as facts.
+Use a model and experiment overview, a protocol and metrics section, one results section per benchmark in the standard order, a cross-dataset comparison, and a concise conclusion. Combine interpretation and conclusion where this reads clearly.
 
-### 3. Validation Results
+- In the overview, state the model ID and run condition. Present the recorded frozen zero-shot prompt, native chat template and inference or API settings once. Include the settings that affect comparability, such as decoding mode, token cap, thinking configuration, precision or endpoint where applicable.
+- Explain strict response parsing and the INVALID policy. In each dataset section, use saved artifacts for metrics, confusion matrices and evidence-backed error patterns. Compare datasets using the same definitions and denominators.
+- Include model-specific sections where they explain material differences. Preserve Phi-4 prompt and parser sensitivity, Llama diagnostics and its explicit failed-smoke override, and GPT Terra API usage, estimated cost and checkpoint recovery. Separate Llama’s technical checks from classification behavior and Terra’s recorded cost estimate from actual billing.
 
-**Purpose:** compare the evidence used for checkpoint/model selection. **Data:** saved best-checkpoint F1, checkpoint path/step, original epoch validation events and post-training reevaluation.
+### D. Cross-model comparison and error analysis
 
-One table for all runs: Run, Best Epoch, Accuracy, Precision (UNANSWERABLE), Recall (UNANSWERABLE), F1 (UNANSWERABLE). Use original metrics corresponding to the selected checkpoint event, with saved checkpoint F1 as the primary criterion. Verify checkpoint step/F1 agreement with history; do not combine restored accuracy/precision/recall with a different original F1 without explicit labeling. Mark the selected row modestly (e.g. bold).
+- Use validated predictions and the saved metrics and metadata for provenance. Include all eleven selected models and all three benchmarks when appropriate to the question. Identify fine-tuned encoders and zero-shot LLMs and disclose differences in checkpoints, prompts, parsing and inference conditions.
+- Keep the general comparison distinct from detailed error analysis where practical. Connect findings to FF1 model comparison, FF2 transfer and FF3 error patterns and improvements as defined in `PROJECT_CONTEXT.md`. Link individual notebooks for training trajectories and model-specific history.
+- Name and define any additional derived metric or statistical method. State sample coverage and which conditions were included. Keep benchmark files and existing predictions intact. The detailed FF1–FF3 analysis scope is a separate project decision.
 
-Show a small discrepancy table only when necessary. For Run 06, preserve epoch-5 checkpoint F1 separately from post-training restored evaluation. Its final epoch metadata does not turn reevaluation into another training epoch. Do not silently reconcile differing values or rank models using loss instead of the agreed positive-class F1.
+## 3. Three-dataset evaluation standard
 
-### 4. Training Analysis
+| Order | Dataset | Role | Examples |
+| --- | --- | --- | ---: |
+| 1 | SUM Test | Internal held-out test | 10,944 |
+| 2 | UMWP | External evaluation | 5,200 |
+| 3 | MATE | External evaluation | 9,586 |
 
-**Purpose:** explain logged trajectories. **Data:** actual epoch train-loss and training-time validation-loss/F1 records, excluding restored-model evaluation.
+Use these names and this order in tables, figures, legends and prose. Use one matrix per available benchmark. Replace legacy references to two test datasets or “both confusion matrices.” Label unavailable datasets or conditions explicitly.
 
-Include training loss, validation loss and validation F1 over **actual logged epoch coordinates**. Use one coherent color per run across figures, consistent names, readable legends, labeled axes/titles and simple grids. Shared x-axis panels are suitable for a small set of runs. If many runs overcrowd plots, use meaningful subsets/facets with explicit inclusion rather than unreadable overlays. Do not invent epoch sequences, smooth away observations or extend stopped runs.
+## 4. Metrics and confusion matrices
 
-Follow with a short observed-trends paragraph. Loss can worsen while F1 improves; report both without treating this as proof of a specific mechanism. Avoid repeated descriptions of every curve, excessive precision in prose or untested causal explanations.
+- **Label convention.** ANSWERABLE = 0, UNANSWERABLE = 1, and UNANSWERABLE is the positive class. Report accuracy, UNANSWERABLE precision, recall and F1, and macro-F1 where saved or explicitly derived. Label UNANSWERABLE F1 and macro-F1 distinctly.
+- **Matrix convention.** Use actual labels as rows and predicted labels as columns. Order both axes ANSWERABLE, UNANSWERABLE. Encoder matrices are 2 × 2. LLM matrices are 2 × 3 with INVALID as the last predicted column. Check matrix totals, axis order and agreement across JSON, CSV and predictions as applicable.
+- **Strict LLM parsing.** Strip surrounding whitespace and accept only the exact uppercase labels ANSWERABLE and UNANSWERABLE. An INVALID response is incorrect for full-dataset accuracy and is a missed positive for UNANSWERABLE recall and F1 when that is its true class. Precision uses all predicted UNANSWERABLE rows. Use the archived zero-denominator rule for undefined scores. Report the INVALID count and its rate over all examples.
+- **Saved and derived values.** Label each independently derived metric and document its calculation, denominator and treatment of INVALID. For derived two-class macro-F1, average the two true-class F1 scores with INVALID counted as a miss for the corresponding true class. Use `N/A` or `Unavailable` for absent metrics or runs. Reserve zero for a measured result or the documented zero-denominator convention.
 
-### 5. Model Selection
+## 5. Phi-4 reporting
 
-**Purpose:** identify selected run/checkpoint and defend the agreed validation-only criterion. **Data:** original best-checkpoint validation F1 and provenance/chronology; no test metrics as selection inputs.
+In general comparisons, show Phi-4 once among the other LLMs using its final cleaned results. Add a short note that the prompt removes the period after `UNANSWERABLE` in the label instruction, and that offline parsing extracts an exact label from the first non-empty line of previously INVALID responses. Strict-valid predictions are preserved.
 
-State the winning checkpoint/epoch and, when useful, its margin over the runner-up in percentage points. Small differences from one seed do not establish statistical significance. Report tie/ambiguity or checkpoint discrepancies explicitly.
+Keep the **original prompt with strict parsing**, **modified prompt with strict parsing**, and **modified prompt with offline cleaning** distinct in the Phi-4 notebook and sensitivity analyses. Mark original-strict SUM Test unavailable. Use strict `run_02/predictions.csv` for verbatim modified-prompt generations. The historical cleaned SUM and UMWP prediction files rewrite rescued `raw_response` values. Cleaned MATE preserves the raw generations and has separate metrics and matrix artifacts. Identify the scoring condition from the applicable metadata and documented provenance.
 
-Preserve chronology: BERT Runs 05/06 were exploratory additions following initial experiments, with their commits after the Run 02 test-results commit. Commit order is not exact execution time. Do not imply all six runs were prespecified or completed before test evaluation. Cross-model search budgets may differ even if one configuration is matched.
+## 6. Visualization and formatting
 
-### 6. Test Evaluation
+- Preserve the existing matplotlib style. For cross-dataset graphics, reuse the established SUM Test blue (`#2b659b`), UMWP green (`#629995`) and MATE brown (`#a66a41`) where plots encode datasets by color. Keep metric colors and ordering consistent across comparable panels. Give axes units, use readable legends and choose figure sizes that accommodate labels.
+- Use comparable axis ranges and units for comparable metrics. If confusion-matrix color scales differ with benchmark size, interpret the shading within each panel. Annotate cells with counts and label actual and predicted axes. Identify any normalization explicitly.
+- Retain full precision for calculations. Use consistent displayed precision within a table, percentages for test comparisons, integer counts and epochs, and scientific notation for learning rates where useful. Express differences between percentages in **percentage points**.
+- Prefer one shared result table and a small number of plots that each answer a distinct question. Inspect rendered labels, layouts and legends when execution is authorized. Remove duplicated dataset analyses, redundant or decorative plots, and executable source accidentally pasted into Markdown.
 
-**Purpose:** present frozen internal and external performance after validation-based selection. **Data:** selected model's saved SUM test/UMWP metrics.json and confusion_matrix.csv (predictions only for separately justified error analysis).
+## 7. Scientific interpretation
 
-One comparison table: Dataset, Number of Examples, Accuracy, Precision (UNANSWERABLE), Recall (UNANSWERABLE), F1 (UNANSWERABLE), Macro F1. Read the saved definitions, not a newly chosen calculation. Show both confusion matrices with **Actual class** rows, **Predicted class** columns, explicit ANSWERABLE/UNANSWERABLE order and count annotations. Check CSV versus JSON matrices and totals. If color scales differ due to benchmark size, treat colors as within-matrix displays, not a normalized cross-dataset measure.
+Tie conclusions to the observed data and recorded conditions. Discuss architecture, parameter count, training data, tokenizer choices, benchmark familiarity, pretraining exposure and dataset characteristics as possible explanations when the design leaves their effects unresolved. A normalized string match or its absence establishes a string-level result under the stated procedure. Semantic independence and pretraining exposure require separate evidence. Use significance language only when supported by a suitable analysis. Note practical limitations such as single seeds, unequal search budgets and differing access to task-specific training data when they affect interpretation.
 
-Report external transfer gaps in percentage points, distinguish FP (A→U) from FN (U→A), and note benchmark conflicts. Preserve official UMWP primary results; sensitivity analyses stay separately labeled. Never tune on either test dataset or run a model inside the notebook. If test results are not yet available, mark this section pending; do not evaluate the model automatically or invent placeholders that look measured.
+## 8. Reproducibility and execution
 
-### 7. Conclusion
+Model and synthesis notebooks consume existing artifacts. Running training, model inference or hosted evaluation belongs to separate execution workflows. Dataset preparation and tokenizer analysis follow the scope in section 2A. Preserve existing dependencies and environments.
 
-**Purpose:** answer what the results show in a few sentences. **Data:** the loaded selected validation/test evidence and any derived gap.
+1. For static review, inspect notebook JSON, cell syntax, artifact references, execution counts, saved outputs and potential hidden state. Check for outdated wording, duplicate sections and stray source text. Report this as static inspection.
+2. When execution is authorized, start a fresh kernel and run every cell in order from the repository root and again from `notebooks/`. Verify artifact resolution, sample counts, label and matrix order, metric consistency, saved outputs, and rendered figure readability. Include the execution scope and the two launch directories in the validation record.
+3. Separate saved outputs and historical execution records from new fresh-kernel evidence. Report missing dependencies, blocked kernel launches or unavailable artifacts precisely. Preserve useful outputs and unrelated changes, and follow the user’s scope for notebook edits and execution.
 
-State selected BERT/model run, SUM performance, external performance and observed generalization gap. Include key limits only where necessary. Avoid a second full results table, repetition of all settings, exaggerated claims or new recommendations unsupported by the analysis. If evaluation is pending, conclude only about available validation evidence.
+## 9. Notebook maintenance history
 
-## 3. Technical conventions
-
-### Imports, paths and artifact discovery
-
-Use pandas and matplotlib, standard-library pathlib/json/math as needed, and IPython display/Markdown for dynamic explanatory text. Avoid new dependencies unless explicitly approved. Resolve root from cwd and its ancestors using project-specific sentinels (e.g. existing source and results directories), supporting root and notebooks/ launches. Do not hardcode a user's machine path or require an earlier notebook.
-
-Discover model-specific run directories, sort deterministically, validate intended coverage and required filenames. In a fixed six-run BERT analysis, fail clearly if the expected run set changes so the user reviews scope. A future growing experiment series may explicitly select completed runs and report exclusions; never silently ignore broken/incomplete runs. Use clear variables such as PROJECT_ROOT, runs, selected_run, validation_table and evaluation. Small load/helper functions should serve real reuse rather than a generic framework.
-
-### Defensive loading and provenance
-
-Validate required keys/columns, schemas, label order and counts. Preserve missing-versus-recorded distinctions. Missing Run 01 config can fall back to its report only with a stated source. Required missing files should raise a useful path-specific error; optional/pending evaluation should be labeled pending. Check overlapping settings for conflicts rather than silently overwriting. Do not convert missing values to zero metrics.
-
-Read metadata from the artifacts belonging to that run. Identify explicit script settings separately from runtime metadata and assumptions. Keep original source paths in explanations. The notebook can validate saved report consistency without redefining or rerunning the evaluation protocol.
-
-### Epoch events versus final reevaluation
-
-Trainer history is an **event log**, not automatically one row per epoch. In current BERT runs, training and validation events precede one train_runtime summary; a final evaluate() event follows it and inherits the last training epoch. The reference load_run separates at that summary boundary, validates the expected structure, then matches the saved checkpoint step to an original validation event and its F1.
-
-Do **not** use groupby(epoch).last(), or blindly drop duplicate epochs, because this may replace the real last epoch with restored-checkpoint metrics. For another logging schema, inspect events and define an explicit validated rule; do not assume the BERT boundary exists. Reject ambiguous repeated original validation events. Keep post-training metrics separately, even if numerically identical. Do not infer best epoch from final report epoch metadata.
-
-### Tables, figures and interpretation
-
-Use consistent Run 01-style labels and dataset names. Format tables typically to six decimals, integer counts/epochs, learning rates in scientific notation; retain full source precision in memory. Use percentages clearly, and call differences of percentages **percentage points**. Do not mix binary positive F1 with macro-F1. Use a restrained selected-row emphasis.
-
-Plot actual epochs/metrics; close or show figures deliberately; use readable figure sizes/layout, consistent colors and modest markers. Avoid palettes, styling libraries or animation without analytical need. Compute narrative numbers from loaded data through Markdown display where useful. Distinguish evidence, possible explanations and plans in prose.
-
-### Verification and delivery
-
-Check notebook JSON/schema validity and code-cell syntax. If execution is authorized and dependencies already exist, run all cells in a fresh kernel using saved artifacts only, from project root and notebooks/. Inspect for errors, hidden-state dependencies and plot readability; preserve useful executed output. Do not install packages, run training/inference or regenerate datasets to make analysis pass.
-
-If the environment blocks Jupyter or packages are absent, report the exact limitation instead of claiming execution passed. Windows ACL/kernel-launch issues are environment issues; do not weaken security settings silently. After a change, report structure, data sources, execution status and unresolved records. Preserve unrelated existing modifications. Commit/push only on separate user instruction.
-
-## 4. One run, multiple runs and later synthesis
-
-For an experiment series with one completed run, keep the seven-section structure but show its recorded settings and validation trajectory without an artificial ranking, invented alternatives or tuning study. Selection means the best checkpoint within that run; explain this distinction. If final/test results are unavailable, mark them pending and retain only supported conclusions.
-
-For multiple runs, collect them programmatically and compare shared tables and trajectories. Record failed attempts and why they are excluded, as in the DeBERTa notebook. Explain scientifically meaningful differences, actual exploratory chronology and tuning budgets. New runtime/schema differences require explicit handling.
-
-The [final cross-model comparison](results/final_test_comparison.md) uses each model's frozen selected artifacts, common labels and metrics, and fixed test questions. It should present selected configurations, test/generalization performance, resource or uncertainty evidence if actually available, and explicit comparability limits. Link to model-specific notebooks for full trajectories rather than copying all experiment histories. Do not select a model's hyperparameters using that cross-model test table, silently mix tokenizer limits, or treat unequal search budgets as controlled equality.
+Corrections following the December 5 audit updated [notebook 02](notebooks/02_umwp_dataset_analysis.ipynb) to describe the prepared UMWP schema, aligned three-dataset wording and coverage in notebooks 04–06, and removed the duplicate MATE analysis and stray Markdown source from [notebook 14](notebooks/14_llama_evaluation_analysis.ipynb). All five passed fresh-kernel execution in `fhgr` from both launch directories. Existing scores and retained figures were unchanged. Notebook 03 already covered all three datasets. [Notebook 13](notebooks/13_mate_dataset_analysis.ipynb) was left unchanged and unexecuted. Its raw MATE fingerprint check remains compatible with `PROJECT_CONTEXT.md`.
