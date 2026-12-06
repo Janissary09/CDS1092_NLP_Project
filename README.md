@@ -29,7 +29,7 @@ flowchart TD
     LOCAL --> ART
     API --> ART
     ART --> NB["Jupyter notebook analysis"]
-    NB -.-> SYN["Cross-model scientific synthesis · pending"]
+    NB -.-> SYN["Final cross-model synthesis and scientific report"]
 ```
 
 ## Repository layout
@@ -40,7 +40,7 @@ data/
   raw/             Tracked UMWP JSONL and MATE CSV
   processed/       Fixed SUM splits, UMWP and MATE test sets, MATE exclusion ledger
 models/            Ignored weights, checkpoints and tokenizer exports when available
-notebooks/         Dataset, encoder and LLM notebooks
+notebooks/         Dataset, encoder, LLM and synthesis notebooks
 results/           Tracked compact experiment artifacts and comparison reports
 slurm/             Mercury training, evaluation and diagnostic wrappers
 src/               Dataset preparation, training, evaluation and diagnostics
@@ -54,14 +54,24 @@ SUM’s raw Parquet is an upstream input. Model weights and checkpoints are excl
 | Dataset | Purpose | Examples | Fixed data |
 | --- | --- | ---: | --- |
 | SUM | Encoder training and validation, internal held-out test | 51,072 train, 10,944 validation, 10,944 test | [data/processed/sum/](data/processed/sum/) |
-| UMWP | External evaluation | 5,200 | [data/processed/umwp/](data/processed/umwp/) |
-| MATE | External evaluation after pair-preserving overlap exclusions | 9,586 | [data/processed/mate/](data/processed/mate/) |
+| UMWP | Previously published external benchmark | 5,200 | [data/processed/umwp/](data/processed/umwp/) |
+| MATE | Newly prepared external benchmark with pair-preserving overlap exclusions | 9,586 | [data/processed/mate/](data/processed/mate/) |
 
 **Fine-tuned encoders:** BERT, MathBERT-custom, DeBERTa-v3-base and ModernBERT-base.
 
 **Zero-shot LLMs:** Qwen3.6-27B, Apertus v1.5-8B, Mistral Small 3.2 24B Instruct, Gemma 3 27B IT, standard Phi-4 14B, Llama 3.1-8B-Instruct and GPT-6.1 Terra.
 
 See the [technical context](PROJECT_CONTEXT.md) for model identifiers, evaluation conditions and methodology.
+
+## Final research synthesis
+
+- **FF1 — Modellvergleich.** Compare the four SUM-fine-tuned encoders and seven zero-shot LLMs. Qwen led in mean UNANSWERABLE F1 (88.13%), and DeBERTa led among encoders (77.34%).
+- **FF2 — Generalisierung und datensatzabhängige Leistung.** Wie gut generalisieren auf SUM trainierte Encoder auf externe Datensätze, und welche Leistungsunterschiede zeigen Zero-Shot-LLMs zwischen einem bereits veröffentlichten Datensatz (UMWP) und einem neu aufbereiteten, bislang unveröffentlichten Datensatz (MATE)? All four encoders scored lower on both external benchmarks than on SUM Test. All seven LLMs scored higher on UMWP than on MATE.
+- **FF3 — Fehler und Verbesserungen.** Examine the distribution of errors, differences across problem types, and opportunities for improvement. The post-hoc comparison of three encoders and five LLMs is reported alongside the full-model analysis.
+
+MATE was newly prepared for this study. No prior standalone publication of the prepared benchmark is documented. The datasets are tracked in the project repository, and prior exposure to individual source problems remains unknown.
+
+The [Final model comparison](notebooks/15_final_model_comparison.ipynb) uses saved predictions and metrics, including the disclosed cleaned Phi-4 condition. The completed [scientific report](https://github.com/Janissary09/NLP-dokumentation_01) is maintained in a separate repository.
 
 ## Setup and usage
 
@@ -97,7 +107,7 @@ Use a separate Python environment with [requirements-api.txt](requirements-api.t
 
 | Group | Notebook | Purpose |
 | --- | --- | --- |
-| Dataset | [01_sum_dataset_analysis.ipynb](notebooks/01_sum_dataset_analysis.ipynb) | SUM splits, text lengths and tokenization |
+| Dataset | [01_sum_dataset_analysis.ipynb](notebooks/01_sum_dataset_analysis.ipynb) | SUM splits, exact and normalized overlap, text lengths and tokenization |
 | Dataset | [02_umwp_dataset_analysis.ipynb](notebooks/02_umwp_dataset_analysis.ipynb) | UMWP schema, categories and data quality |
 | Dataset | [13_mate_dataset_analysis.ipynb](notebooks/13_mate_dataset_analysis.ipynb) | MATE overlap exclusions, validation and CSV exports |
 | Encoder | [03_bert_training_analysis.ipynb](notebooks/03_bert_training_analysis.ipynb) | BERT training, checkpoint selection and saved tests |
@@ -111,6 +121,8 @@ Use a separate Python environment with [requirements-api.txt](requirements-api.t
 | LLM | [11_phi4_evaluation_analysis.ipynb](notebooks/11_phi4_evaluation_analysis.ipynb) | Phi-4 prompt and parser sensitivity |
 | LLM | [12_gpt_terra_evaluation_analysis.ipynb](notebooks/12_gpt_terra_evaluation_analysis.ipynb) | Terra results, token usage and estimated cost |
 | LLM | [14_llama_evaluation_analysis.ipynb](notebooks/14_llama_evaluation_analysis.ipynb) | Llama 8B results and smoke-test override |
+
+| Synthesis | [Final model comparison](notebooks/15_final_model_comparison.ipynb) | Eleven-model rankings, group summaries, transfer and error analysis |
 
 ## Results navigation
 
@@ -129,13 +141,12 @@ Result contents vary by run. `predictions.csv` holds row-level predictions and e
 | --- | --- |
 | [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) | Technical and scientific context, methods and results |
 | [PROJECT_PROGRESS.md](PROJECT_PROGRESS.md) | Completed and remaining work |
+| [PROJECT_HANDOVER.md](PROJECT_HANDOVER.md) | Handover and reproducibility limits |
 | [NOTEBOOK_GUIDELINES.md](NOTEBOOK_GUIDELINES.md) | Notebook development and verification standards |
 | [OPENAI_EVALUATION.md](OPENAI_EVALUATION.md) | Hosted API workflow |
 | [slurm/README_training.md](slurm/README_training.md) | Mercury encoder training workflow |
 | [Encoder training comparison](results/encoder_training_comparison.md) | DeBERTa and ModernBERT training and validation comparison |
 | [Historical encoder test comparison](results/final_test_comparison.md) | Four selected encoders on SUM Test and UMWP |
-
-The scientific LaTeX report is maintained in a separate documentation repository. The eleven-model synthesis remains pending.
 
 ## Team
 
