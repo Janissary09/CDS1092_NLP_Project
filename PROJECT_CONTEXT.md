@@ -1,6 +1,6 @@
 # CDS1092 NLP Project: Technical Context
 
-Last updated: **2026-12-06** (Europe/Zurich).
+Last updated: **2026-12-17** (Europe/Zurich).
 
 Read [PROJECT_PROGRESS.md](PROJECT_PROGRESS.md) **first** for current status and collaboration instructions. This is the technical reference; [NOTEBOOK_GUIDELINES.md](NOTEBOOK_GUIDELINES.md) defines analysis standards.
 
@@ -12,13 +12,15 @@ The FH Graubünden CDS1092 project predicts **answerability of mathematical word
 
 The study compares SUM-fine-tuned encoders and general-purpose zero-shot LLMs on the same fixed questions. SUM provides training, validation and internal test data. UMWP and MATE provide external evaluation. The experimental phase closed on 2026-11-24 at the saved-artifact level. All four selected encoders and seven selected LLMs have full archived results on the three benchmarks under the conditions in section 17.
 
+The scientific analysis, report preparation, final presentation and FHGR AI-use documentation are complete. Moodle submission is a separate administrative step and is not confirmed here.
+
 The research questions follow the [scientific report](https://github.com/Janissary09/NLP-dokumentation_01).
 
-- **FF1 — Modellvergleich.** Wie gut unterscheiden feinabgestimmte Encoder-Modelle und Zero-Shot-LLMs zwischen beantwortbaren und unbeantwortbaren Textaufgaben?
+- **FF1 — Modellvergleich.** Wie gut unterscheiden feinabgestimmte Encoder-Modelle und Zero-Shot-LLMs zwischen beantwortbaren und unbeantwortbaren Textaufgaben auf SUM, UMWP und MATE?
 - **FF2 — Generalisierung und datensatzabhängige Leistung.** Wie gut generalisieren auf SUM trainierte Encoder auf externe Datensätze, und welche Leistungsunterschiede zeigen Zero-Shot-LLMs zwischen einem bereits veröffentlichten Datensatz (UMWP) und einem neu aufbereiteten, bislang unveröffentlichten Datensatz (MATE)?
 - **FF3 — Fehler und Verbesserungen.** Welche Fehlermuster treten auf und welche Empfehlungen für Trainingsdaten, Fine-Tuning und Prompting ergeben sich daraus?
 
-MATE was newly prepared for this study. No prior standalone publication of the prepared benchmark is documented. The datasets are tracked in the project repository, and prior exposure to individual source problems remains unknown. The comparison concerns complete approaches that differ in scale, pretraining and access to task-specific training data. Formal directional hypotheses and a significance protocol are absent.
+The two project authors manually created and revised MATE’s unanswerable variants without LLMs. A script supported organization, pairing and category assignment. MATE was not publicly available at evaluation time. The source collections were already available, so the LLMs may have encountered individual source problems or similar examples during pretraining. The comparison concerns complete approaches that differ in scale, pretraining and access to task-specific training data. Formal directional hypotheses and a significance protocol are absent.
 
 Gemma replaces the previously planned Gemini evaluation. The selected roster covers the models above, standard Phi-4 and Meta Llama. Team: Murat Arikan, Sinan Özdere. Supervisor: Prof. Corsin Capol.
 
@@ -99,7 +101,7 @@ Raw `data/raw/umwp/StandardDataset.jsonl`; processed `data/processed/umwp/test.c
 | MultiArith | 600 | 300 |
 | ASDiv | 200 | 100 |
 
-Answerable category is null for all 2,600 rows. Unanswerable counts: code 1=840, 2=1263, 3=275, 4=103, 5=119. CSV codes are 1.0…5.0, null empty. Semantic code mapping is unknown; TeX mentions missing/ambiguous key information, unrealistic conditions, unreferenced objects and missing questions without mapping codes.
+Answerable category is null for all 2,600 rows. Unanswerable counts: code 1=840, 2=1263, 3=275, 4=103, 5=119. CSV codes are 1.0…5.0, null empty. The project-reviewed mapping in [notebook 15](notebooks/15_final_model_comparison.ipynb) and report section 6.2 uses 1 for missing key information, 2 for ambiguous key information, 3 for unrealistic or contradictory conditions, 4 for an irrelevant object and 5 for a missing question.
 
 Notebook 02 records 2,598 null answers; two unanswerable answers are non-null integers; answerable answers are lists. relevant_ids is null for every answerable row, list for every unanswerable row. These label-revealing metadata patterns must not become inputs. Existing pipeline uses only text.
 
@@ -220,7 +222,7 @@ The static December 5 audit was followed by targeted corrections. Notebook 02 no
 ## 11. Limitations, contradictions and pending evidence
 
 - The completed report uses the adopted 70/15/15 split from the main SUM Parquet, the final LLM roster and the prepared MATE benchmark.
-- Run 06 restore difference, one seed, unequal search budgets, missing immutable BERT/data revisions and joint tokenizer/domain changes limit claims. Exact grouping cannot prove semantic/pretraining isolation; UMWP conflicts/unknown categories require caution.
+- Run 06 restore difference, one seed, unequal search budgets, missing immutable BERT/data revisions and joint tokenizer/domain changes limit claims. Exact grouping cannot prove semantic/pretraining isolation; UMWP label conflicts and the project-reviewed category mapping require caution.
 - Remote retention of selected checkpoints, local LLM weights and tokenizers remains unverified. BERT test JSONs omit dataset hashes, while the audit independently matched its prediction rows to the fixed benchmarks. Selected MathBERT, DeBERTa and ModernBERT configs requested `main` and record no resolved immutable revision. Full rerun reproducibility also depends on complete runtime manifests, immutable model and tokenizer revisions, original dataset provenance and hosted alias stability.
 
 - The final analysis includes an author-reviewed UMWP–MATE category correspondence. An independent official MATE codebook remains unverified. Keep the frozen-prompt and Phi-4 sensitivity conditions distinct.
@@ -361,7 +363,7 @@ Hashes were computed from local file bytes on 2026-11-17 and verified on 2026-11
 
 ## 13. MATE dataset audit
 
-**MATE** is the new external benchmark. The corrected raw file is `data/raw/mate/MATE Dataset.csv`. It replaces the two legacy MATE files under `data/raw/umwp/3. dataset/`. The official UMWP benchmark remains a separate dataset.
+**MATE** is the external benchmark created by the project authors. The corrected raw file is `data/raw/mate/MATE Dataset.csv`. It replaces the two legacy MATE files under `data/raw/umwp/3. dataset/`. The official UMWP benchmark remains a separate dataset.
 
 On 2026-11-24, a read-only UTF-8 CSV audit found the exact header `pair_id,text,label,source,category`, with 10,000 data rows and no malformed or ragged records. All IDs, texts, labels and sources are populated. There are 5,000 ANSWERABLE and 5,000 UNANSWERABLE rows. Pair IDs are consecutive integers 1–5,000. Every pair has exactly two distinct question texts, one row per class, and a shared source. There are zero duplicate full rows, zero duplicate question texts and zero conflicting-label text groups, both for exact text and for text normalized using Unicode NFKC, case folding and whitespace collapsing. These checks establish structural integrity. Semantic pairing and label correctness were not adjudicated.
 
@@ -374,7 +376,9 @@ On 2026-11-24, a read-only UTF-8 CSV audit found the exact header `pair_id,text,
 | SVAMP | 78 | 156 |
 | MultiArith | 65 | 130 |
 
-All 5,000 ANSWERABLE categories are empty. UNANSWERABLE codes 1–5 have 1,584, 2,426, 545, 198 and 247 rows respectively. Keep the original source values and category codes, with blanks preserved. The semantic mapping of codes and the dataset's release provenance remain unverified. SHA-256 of the audited raw bytes is `e2cfd8dd2cf9cb2761f68d148765e455f0cdc2cf37bfc61224e4de892e494e52`.
+All 5,000 ANSWERABLE categories are empty. UNANSWERABLE codes 1–5 have 1,584, 2,426, 545, 198 and 247 rows respectively. Keep the original source values and category codes, with blanks preserved. SHA-256 of the audited raw bytes is `e2cfd8dd2cf9cb2761f68d148765e455f0cdc2cf37bfc61224e4de892e494e52`.
+
+The authors drew on a deduplicated pool of 103,857 problems from the six sources above. They manually wrote and revised the unanswerable variants without LLMs. MATE was unpublished at evaluation time. The final comparison uses the project-reviewed category mapping in section 4. There is no independently verified MATE codebook.
 
 ### Pair-level exclusion and prepared benchmark
 
@@ -618,7 +622,7 @@ The four validation selections and frozen test results follow. Each test cell re
 | DeBERTa-v3-base | run_05 | `deberta/run_05/checkpoints/checkpoint-11172/` | 86.71 / 86.39 / 87.13 / 86.76 | 71.25 / 75.24 / 63.35 / 68.78 | 76.00 / 75.00 / 77.99 / 76.47 |
 | ModernBERT-base | run_06 | `modernbert/run_06/checkpoints/checkpoint-11172/` | 87.61 / 90.32 / 84.25 / 87.18 | 69.69 / 79.66 / 52.88 / 63.57 | 73.51 / 74.30 / 71.90 / 73.08 |
 
-See [PROJECT_PROGRESS.md](PROJECT_PROGRESS.md) for the project status and remaining work.
+See [PROJECT_PROGRESS.md](PROJECT_PROGRESS.md) for project status and reproducibility limits.
 
 ## 17. Verified three-benchmark results
 
@@ -648,10 +652,10 @@ Each benchmark cell reports **accuracy / UNANSWERABLE precision / UNANSWERABLE r
 
 The [Final model comparison](notebooks/15_final_model_comparison.ipynb) reads saved artifacts for all 33 selected model–benchmark combinations and reproduces the report’s rankings, F1 changes, error rates and figures.
 
-- **FF1.** Qwen leads on SUM Test and UMWP and on unweighted overall UNANSWERABLE F1 (88.13%). GPT Terra leads on MATE. ModernBERT leads the encoders on SUM Test, while DeBERTa leads them on both external benchmarks and in overall mean F1 (77.34%).
+- **FF1.** Qwen leads on SUM Test and UMWP and on unweighted overall UNANSWERABLE F1 (88.13%). GPT Terra leads on MATE. ModernBERT leads the encoders on SUM Test, while DeBERTa leads them on both external benchmarks and in overall mean F1 (77.34%). Across all models, the encoder and LLM means were 73.56% and 61.92%. Selecting models above their original group mean after evaluation excluded MathBERT, Apertus and Llama from the supplementary comparison only. The selected means were 75.37% for three encoders and 79.51% for five LLMs.
 - **FF2.** Each encoder scores lower on both external benchmarks than on SUM Test. Each LLM scores higher on published UMWP than on newly prepared MATE. These observations cannot establish pretraining exposure, contamination or causal effects.
 - **FF3.** The analysis verifies DeBERTa–Qwen overlap by sample identifier and includes actual misclassification examples. In the post-hoc subset of three encoders and five LLMs, encoders have higher pooled FP rates and lower pooled FN rates. Among the 7,393 pooled UMWP and MATE UNANSWERABLE tasks, encoders have higher error rates in four of five categories. Ambiguous key information is the exception. The project author reviewed the category correspondence for pooling.
 
-Notebook 01 reproduces zero exact shared keys and 10, 9 and 3 normalized shared keys for train–test, train–validation and validation–test. Notebooks 01 and 15 passed fresh-kernel checks from both supported working directories. The report audit matched nine results tables and three figures to notebook counterparts. The [scientific report](https://github.com/Janissary09/NLP-dokumentation_01) includes the final results, error analysis, discussion, limitations and conclusion.
+Notebook 01 reproduces zero exact shared keys and 10, 9 and 3 normalized shared keys for train–test, train–validation and validation–test. Notebooks 01 and 15 passed fresh-kernel checks from both supported working directories. An earlier report audit matched nine results tables and three figures to notebook counterparts. The final report consolidates the encoder and LLM results into Tables 3 and 4, with category errors in Table 5 and the three comparisons in Figures 1–3. The [scientific report](https://github.com/Janissary09/NLP-dokumentation_01) includes the final results, error analysis, discussion, limitations and conclusion.
 
 Artifact-level reproduction uses fixed dataset fingerprints, row alignment and independently reconstructed metrics. Full experimental reruns depend on checkpoint and tokenizer retention, immutable revisions, upstream provenance, runtime manifests and the hosted alias. The prior Terra first-10 smoke exports are outside the comparison and the tracked full-run archive. The [historical comparison](results/final_test_comparison.md) remains available.

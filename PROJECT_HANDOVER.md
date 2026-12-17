@@ -1,6 +1,6 @@
 ﻿# CDS1092 NLP Project — Session Handover
 
-Updated **December 6, 2026** (Europe/Zurich).
+Updated **December 17, 2026** (Europe/Zurich).
 
 ## Start here
 
@@ -12,15 +12,15 @@ Updated **December 6, 2026** (Europe/Zurich).
 
 **CDS1092 NLP Project**, FH Graubünden. The [GitHub repository](https://github.com/Janissary09/CDS1092_NLP_Project) uses `main`. The study compares SUM-fine-tuned encoders with zero-shot LLMs on mathematical word problem answerability. Models classify question text alone. The output is an answerability label, with **ANSWERABLE = 0**, **UNANSWERABLE = 1**, and **UNANSWERABLE** as the positive class.
 
-The experimental phase closed on **November 24, 2026** at the saved-artifact level. The final model comparison and scientific report are complete.
+The experimental phase closed on **November 24, 2026** at the saved-artifact level. The scientific analysis, report preparation, final presentation and FHGR AI-use documentation are complete. Moodle submission is a separate administrative step and is not confirmed here.
 
 The research questions follow the [scientific report](https://github.com/Janissary09/NLP-dokumentation_01).
 
-- **FF1 — Modellvergleich.** Wie gut unterscheiden feinabgestimmte Encoder-Modelle und Zero-Shot-LLMs zwischen beantwortbaren und unbeantwortbaren Textaufgaben?
+- **FF1 — Modellvergleich.** Wie gut unterscheiden feinabgestimmte Encoder-Modelle und Zero-Shot-LLMs zwischen beantwortbaren und unbeantwortbaren Textaufgaben auf SUM, UMWP und MATE?
 - **FF2 — Generalisierung und datensatzabhängige Leistung.** Wie gut generalisieren auf SUM trainierte Encoder auf externe Datensätze, und welche Leistungsunterschiede zeigen Zero-Shot-LLMs zwischen einem bereits veröffentlichten Datensatz (UMWP) und einem neu aufbereiteten, bislang unveröffentlichten Datensatz (MATE)?
 - **FF3 — Fehler und Verbesserungen.** Welche Fehlermuster treten auf und welche Empfehlungen für Trainingsdaten, Fine-Tuning und Prompting ergeben sich daraus?
 
-MATE was newly prepared for this study. No prior standalone publication of the prepared benchmark is documented. The datasets are tracked in the project repository, and prior exposure to individual source problems remains unknown.
+The two project authors manually created and revised MATE’s unanswerable variants without LLMs. A script supported organization, pairing and category assignment. MATE was not publicly available at evaluation time. The source collections were already available, so the LLMs may have encountered individual source problems or similar examples during pretraining.
 
 ## Project knowledge map
 
@@ -28,7 +28,7 @@ MATE was newly prepared for this study. No prior standalone publication of the p
 | --- | --- |
 | [README.md](README.md) | Architecture, requirements, setup and finding files. |
 | [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) | Scientific and technical methods, decisions, evidence and detailed results. Consult before interpreting experiments. |
-| [PROJECT_PROGRESS.md](PROJECT_PROGRESS.md) | Public project status, remaining academic work and the documentation verification checklist. Check the dates against subsequent work. |
+| [PROJECT_PROGRESS.md](PROJECT_PROGRESS.md) | Completed deliverables, verification history and reproducibility limits. |
 | [NOTEBOOK_GUIDELINES.md](NOTEBOOK_GUIDELINES.md) | Notebook structure, analyses, visualization and reproducibility. Read before notebook changes. |
 | [PROJECT_HANDOVER.md](PROJECT_HANDOVER.md) | New-session initialization, essential decisions and working conventions. |
 | [OPENAI_EVALUATION.md](OPENAI_EVALUATION.md) | Hosted API setup, usage and checkpoint recovery. Read before authorized API work. |
@@ -128,7 +128,8 @@ Strict parsing trims surrounding whitespace and accepts only exact uppercase `AN
 ## Final findings and limitations
 
 - Qwen leads by observed UNANSWERABLE F1 on SUM Test and UMWP. GPT Terra leads on MATE. ModernBERT leads the encoders on SUM Test, and DeBERTa leads them on both external benchmarks.
-- All four encoders score higher on MATE than on UMWP. All seven LLMs in the selected overview score lower on MATE than on UMWP. Apertus and Llama frequently predict ANSWERABLE and combine high positive precision with very low positive recall.
+- Mean F1 across the three datasets favored encoders in the full comparison (73.56% vs. 61.92%). In the post-hoc comparison of models above their respective group means, LLMs led (79.51% vs. 75.37%). The selected encoders had fewer false negatives, while the selected LLMs had fewer false positives.
+- All four encoders score higher on SUM Test than on either external dataset and higher on MATE than on UMWP. All seven LLMs in the selected overview score lower on MATE than on UMWP. Apertus and Llama frequently predict ANSWERABLE and combine high positive precision with very low positive recall.
 - Size may be associated with performance among the selected local LLMs. Model family, pretraining, instruction tuning and templates differ alongside size. Phi-4 shows substantial sensitivity to prompt punctuation and output parsing.
 
 The [Final model comparison](notebooks/15_final_model_comparison.ipynb) integrates these findings and documents the post-hoc three-encoder/five-LLM subset. Limits include a single encoder training seed, unequal hyperparameter search budgets, differing task-specific training access and tokenizers, Phi-4’s separate scoring condition, normalized SUM matches, unknown semantic and template overlap and pretraining exposure, and a project-reviewed category correspondence without an independently verified MATE codebook. Statistical significance, contamination and causal effects remain unestablished.
@@ -167,8 +168,8 @@ Full rerun reproducibility remains open. Gaps include immutable model and datase
 
 The [scientific report](https://github.com/Janissary09/NLP-dokumentation_01) is maintained in an independent LaTeX repository.
 
-## Reproduction and remaining work
+## Reproduction and limitations
 
 - Run the final comparison from the repository root or the notebooks directory using the existing analysis environment. It reads fixed datasets and archived results. Keep the frozen evaluations and the Phi-4 alternate conditions intact.
 - Notebook 01 uses cached tokenizer assets for its length analysis. Notebook 13 writes prepared exports when its export cells are executed and depends on the exact raw MATE fingerprint phrase in PROJECT_CONTEXT.md.
-- Checkpoint retention, immutable upstream revisions and full experimental rerun reproducibility remain open. See [PROJECT_PROGRESS.md](PROJECT_PROGRESS.md) for the report TODOs and outstanding presentation work.
+- Checkpoint retention, immutable upstream revisions and full experimental rerun reproducibility remain open. See [PROJECT_PROGRESS.md](PROJECT_PROGRESS.md) for the verification record.

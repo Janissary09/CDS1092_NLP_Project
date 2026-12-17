@@ -2,35 +2,22 @@
 
 This FH Graubünden (FHGR) NLP research project classifies mathematical word problems as ANSWERABLE or UNANSWERABLE from question text alone. It compares encoders fine-tuned on SUM with zero-shot large language models (LLMs) on held-out SUM Test and the external UMWP and MATE benchmarks.
 
-## Experimental workflow
+Start with [notebook 15](notebooks/15_final_model_comparison.ipynb) for the complete comparison or read the [scientific report](https://github.com/Janissary09/NLP-dokumentation_01). The archived results cover all 11 models on the same 25,730 test questions each.
 
-```mermaid
-flowchart TD
-    SUM["SUM upstream Parquet"] --> PS["Validate pairs and prepare fixed SUM splits"]
-    UMWP["Raw UMWP JSONL"] --> PU["Validate and prepare UMWP"]
-    MATE["Raw MATE CSV"] --> PM["Validate MATE and exclude overlapping pairs"]
-    PU --> U["UMWP"]
-    U -->|Overlap check| PM
-    PS --> ST["SUM train"]
-    PS --> SV["SUM validation"]
-    PS --> S["SUM Test"]
-    PM --> M["MATE"]
-    ST --> TRAIN["Fine-tune encoders"]
-    TRAIN --> SELECT["Select checkpoint by validation F1"]
-    SV --> SELECT
-    S --> TEST["Fixed evaluation benchmarks"]
-    U --> TEST
-    M --> TEST
-    SELECT --> ENC["Frozen encoder evaluation"]
-    TEST --> ENC
-    TEST --> LOCAL["Local zero-shot LLM evaluation"]
-    TEST --> API["Hosted zero-shot API evaluation"]
-    ENC --> ART["Saved predictions, metrics and confusion matrices"]
-    LOCAL --> ART
-    API --> ART
-    ART --> NB["Jupyter notebook analysis"]
-    NB -.-> SYN["Final cross-model synthesis and scientific report"]
-```
+## Method and findings
+
+The four encoders were fine-tuned on SUM. Each model’s best checkpoint by validation F1 was evaluated unchanged on all three benchmarks. The seven LLMs received a zero-shot prompt requesting one label. Strict scoring accepted only an exact label after trimming whitespace. For Phi-4, the team changed the prompt punctuation and recovered an exact label from the first non-empty line of otherwise invalid outputs. [Notebook 11](notebooks/11_phi4_evaluation_analysis.ipynb) compares the scoring conditions.
+
+Each dataset contributes equally to a model’s mean F1 for UNANSWERABLE. Each model contributes equally to its group mean.
+
+| Comparison | Encoders | Zero-shot LLMs |
+| --- | ---: | ---: |
+| All models | 73.56% (4) | 61.92% (7) |
+| Post-hoc subset above each original group mean | 75.37% (3) | 79.51% (5) |
+
+- **Model comparison (FF1).** Qwen led overall (88.13%) and DeBERTa led the encoders (77.34%). Excluding MathBERT, Apertus and Llama from the supplementary analysis reversed the group ranking. Selection used the same test results, so this reversal cannot establish general superiority.
+- **Transfer (FF2).** Every encoder scored lower on both external datasets than on SUM Test. Every LLM scored higher on UMWP than on MATE. The selected groups differed by 1.47 percentage points on MATE. Neither pretraining exposure nor statistical equivalence was established.
+- **Errors (FF3).** Across pooled questions, the selected encoders rejected more answerable problems and the selected LLMs missed more unanswerable ones. On the 7,393 unanswerable external problems, encoders had fewer errors only for ambiguous key information. This category accounted for nearly half the problems, bringing pooled error rates close together despite LLM advantages in four categories. Proposed training, prompt and hybrid improvements remain untested.
 
 ## Repository layout
 
@@ -57,21 +44,17 @@ SUM’s raw Parquet is an upstream input. Model weights and checkpoints are excl
 | UMWP | Previously published external benchmark | 5,200 | [data/processed/umwp/](data/processed/umwp/) |
 | MATE | Newly prepared external benchmark with pair-preserving overlap exclusions | 9,586 | [data/processed/mate/](data/processed/mate/) |
 
+SUM pairs and groups linked by identical texts stayed in the same split (70/15/15, seed 42). Neither external dataset influenced checkpoint selection.
+
+The two project authors manually created and revised MATE’s unanswerable variants without LLMs. A script supported organization, pairing and category assignment. MATE was not publicly available at evaluation time. The source collections were already available, so the LLMs may have encountered individual source problems or similar examples during pretraining.
+
+After deduplication, GSM8K, SVAMP, MultiArith, ASDiv, DMath and AQuA-RAT supplied a pool of 103,857 problems. Of 5,000 MATE pairs, 207 contained a text matching UMWP exactly or after normalization. Removing both members of each affected pair left 4,793 pairs for evaluation.
+
 **Fine-tuned encoders:** BERT, MathBERT-custom, DeBERTa-v3-base and ModernBERT-base.
 
 **Zero-shot LLMs:** Qwen3.6-27B, Apertus v1.5-8B, Mistral Small 3.2 24B Instruct, Gemma 3 27B IT, standard Phi-4 14B, Llama 3.1-8B-Instruct and GPT-6.1 Terra.
 
 See the [technical context](PROJECT_CONTEXT.md) for model identifiers, evaluation conditions and methodology.
-
-## Final research synthesis
-
-- **FF1 — Modellvergleich.** Compare the four SUM-fine-tuned encoders and seven zero-shot LLMs. Qwen led in mean UNANSWERABLE F1 (88.13%), and DeBERTa led among encoders (77.34%).
-- **FF2 — Generalisierung und datensatzabhängige Leistung.** Wie gut generalisieren auf SUM trainierte Encoder auf externe Datensätze, und welche Leistungsunterschiede zeigen Zero-Shot-LLMs zwischen einem bereits veröffentlichten Datensatz (UMWP) und einem neu aufbereiteten, bislang unveröffentlichten Datensatz (MATE)? All four encoders scored lower on both external benchmarks than on SUM Test. All seven LLMs scored higher on UMWP than on MATE.
-- **FF3 — Fehler und Verbesserungen.** Examine the distribution of errors, differences across problem types, and opportunities for improvement. The post-hoc comparison of three encoders and five LLMs is reported alongside the full-model analysis.
-
-MATE was newly prepared for this study. No prior standalone publication of the prepared benchmark is documented. The datasets are tracked in the project repository, and prior exposure to individual source problems remains unknown.
-
-The [Final model comparison](notebooks/15_final_model_comparison.ipynb) uses saved predictions and metrics, including the disclosed cleaned Phi-4 condition. The completed [scientific report](https://github.com/Janissary09/NLP-dokumentation_01) is maintained in a separate repository.
 
 ## Setup and usage
 
@@ -89,11 +72,11 @@ cd CDS1092_NLP_Project
 Activate an existing notebook environment or create a separate environment with `python -m venv venv` and activate it for your shell. In that environment, install the analysis packages if needed and launch Jupyter from the repository root.
 
 ```bash
-python -m pip install notebook ipython pandas matplotlib ipykernel
+python -m pip install notebook ipython pandas numpy matplotlib ipykernel jinja2
 python -m notebook
 ```
 
-Open a notebook from the navigation below or browse the archived outputs in [results/](results/). The setup is a lightweight analysis environment. [requirements.txt](requirements.txt) lists broader project dependencies, and the project’s dependency files do not pin a complete reproducible environment.
+Open and run [notebook 15](notebooks/15_final_model_comparison.ipynb) to reproduce the comparison from [saved results](results/) without training or inference. The setup is a lightweight analysis environment. [requirements.txt](requirements.txt) lists broader project dependencies, and the project’s dependency files do not pin a complete reproducible environment.
 
 ### Mercury training and local inference
 
@@ -121,7 +104,6 @@ Use a separate Python environment with [requirements-api.txt](requirements-api.t
 | LLM | [11_phi4_evaluation_analysis.ipynb](notebooks/11_phi4_evaluation_analysis.ipynb) | Phi-4 prompt and parser sensitivity |
 | LLM | [12_gpt_terra_evaluation_analysis.ipynb](notebooks/12_gpt_terra_evaluation_analysis.ipynb) | Terra results, token usage and estimated cost |
 | LLM | [14_llama_evaluation_analysis.ipynb](notebooks/14_llama_evaluation_analysis.ipynb) | Llama 8B results and smoke-test override |
-
 | Synthesis | [Final model comparison](notebooks/15_final_model_comparison.ipynb) | Eleven-model rankings, group summaries, transfer and error analysis |
 
 ## Results navigation
@@ -140,7 +122,7 @@ Result contents vary by run. `predictions.csv` holds row-level predictions and e
 | Document | Purpose |
 | --- | --- |
 | [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) | Technical and scientific context, methods and results |
-| [PROJECT_PROGRESS.md](PROJECT_PROGRESS.md) | Completed and remaining work |
+| [PROJECT_PROGRESS.md](PROJECT_PROGRESS.md) | Submission preparation and verification history |
 | [PROJECT_HANDOVER.md](PROJECT_HANDOVER.md) | Handover and reproducibility limits |
 | [NOTEBOOK_GUIDELINES.md](NOTEBOOK_GUIDELINES.md) | Notebook development and verification standards |
 | [OPENAI_EVALUATION.md](OPENAI_EVALUATION.md) | Hosted API workflow |

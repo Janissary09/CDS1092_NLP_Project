@@ -1,14 +1,14 @@
 ﻿# CDS1092 NLP Project — Progress
 
-Last updated **2026-12-06** (Europe/Zurich).
+Last updated **2026-12-17** (Europe/Zurich).
 
-Start here for project status and next steps. See [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) for methodology, run history, artifact paths, detailed metrics, confusion matrices and evaluation conditions. Use [NOTEBOOK_GUIDELINES.md](NOTEBOOK_GUIDELINES.md) for the existing notebook conventions.
+Start here for project status and verification history. See [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) for methodology, run history, artifact paths, detailed metrics, confusion matrices and evaluation conditions. Use [NOTEBOOK_GUIDELINES.md](NOTEBOOK_GUIDELINES.md) for the existing notebook conventions.
 
 ## Current status
 
-The experimental phase closed on **November 24, 2026** at the saved-artifact level. The eleven-model synthesis and German [scientific report](https://github.com/Janissary09/NLP-dokumentation_01) are complete. The [Final model comparison](notebooks/15_final_model_comparison.ipynb) reads archived results.
+The experimental phase closed on **November 24, 2026** at the saved-artifact level. The scientific analysis, report preparation, final presentation and FHGR AI-use documentation are complete. Moodle submission is a separate administrative step and is not confirmed here. The German [scientific report](https://github.com/Janissary09/NLP-dokumentation_01) is maintained separately. The [Final model comparison](notebooks/15_final_model_comparison.ipynb) reads archived results.
 
-**FF2 — Generalisierung und datensatzabhängige Leistung.** Wie gut generalisieren auf SUM trainierte Encoder auf externe Datensätze, und welche Leistungsunterschiede zeigen Zero-Shot-LLMs zwischen einem bereits veröffentlichten Datensatz (UMWP) und einem neu aufbereiteten, bislang unveröffentlichten Datensatz (MATE)? The publication distinction concerns the prepared MATE benchmark. Prior exposure to individual source problems remains unknown.
+The two project authors manually created and revised MATE’s unanswerable variants without LLMs. A script supported organization, pairing and category assignment. MATE was not publicly available at evaluation time. The source collections were already available, so the LLMs may have encountered individual source problems or similar examples during pretraining.
 
 ## Completed experimental work
 
@@ -44,15 +44,16 @@ UNANSWERABLE F1 scores are percentages. See the [verified results register](PROJ
 
 [^phi4]: Phi-4 uses the modified prompt and offline extraction of an exact label from the first non-empty line of previously invalid responses. The other LLM rows use the original strict protocol.
 
-## Final verification and remaining work
+## Final verification and reproducibility limits
 
 - [x] Eleven-model comparison, transfer and error analysis for FF1–FF3.
 - [x] Dynamically verified SUM cross-split overlap in notebook 01.
 - [x] Fresh kernels from both supported working directories for notebooks 01 and 15.
 - [x] Cross-checked report results tables and figures with saved notebook outputs.
 - [x] Compiled the scientific report with its German vector figure assets.
-- [ ] Resolve the existing report TODOs for MATE provenance, the final error-analysis methodology wording and the FHGR AI-use disclosure.
-- [ ] Confirm presentation deliverables separately.
-- [ ] Verify full-rerun prerequisites, including immutable revisions, runtime manifests, checkpoint/tokenizer retention and hosted alias stability.
+- [x] Documented MATE authorship, the final error-analysis method and the FHGR AI-use disclosure and reflection.
+- [x] Completed the final presentation covering FF1–FF3.
+
+Full experimental reruns still depend on immutable revisions, complete runtime manifests, checkpoint/tokenizer retention and hosted alias stability.
 
 The tracked full-run archives support the completed analysis. The local Terra UMWP first-10 smoke outputs are outside the scientific comparison. Preserve notebook 13’s compatibility with the exact raw MATE fingerprint phrase in PROJECT_CONTEXT.md.
